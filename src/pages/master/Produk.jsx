@@ -462,7 +462,7 @@ export default function Produk() {
                     {w?.name || '-'}
                     {w?.status === 'inactive' ? ' (Nonaktif)' : ''}
                   </TableCell>
-                  <TableCell sx={{ fontSize: 12, py: 0.75, px: 1.5, color: 'text.secondary', fontFamily: 'monospace' }}>
+                  <TableCell sx={{ fontSize: 12, py: 0.75, px: 1.5, color: 'text.secondary' }}>
                     {w?.code || `#${pl.gudangId}`}
                   </TableCell>
                   <TableCell align="right" sx={{ fontSize: 12.5, py: 0.75, px: 1.5 }}>
@@ -627,7 +627,7 @@ export default function Produk() {
                   }}
                 >
                   <TableCell>
-                    <Box title={r.sku} sx={{ ...CELL, fontFamily: 'monospace', fontSize: 13, fontWeight: 650 }}>
+                    <Box title={r.sku} sx={{ ...CELL, fontSize: 13, fontWeight: 650 }}>
                       {r.sku}
                     </Box>
                   </TableCell>
@@ -762,7 +762,6 @@ export default function Produk() {
         <ModalHeader
           title={editing ? `Ubah Produk — ${values.sku || 'Data'}` : 'Tambah Produk Baru'}
           subtitle="Isi spesifikasi produk, harga resmi, dan alokasi gudang awal"
-          onClose={saving ? undefined : handleUserDismiss}
         />
         <DialogContent dividers sx={{ overflowX: 'hidden', p: { xs: 2, sm: 3 } }}>
           {skuExists && (

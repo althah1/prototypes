@@ -795,7 +795,7 @@ export default function AuditMobile() {
                     <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ mt: 0.6 }}>
                       <Chip size="small" label={p.status || 'Prospek'} sx={{ height: 18, fontSize: 10, borderRadius: 1 }} />
                       {p.lat && p.lng && (
-                        <Typography variant="caption" color="text.secondary" sx={{ fontFamily: 'monospace', fontSize: 9.5 }}>
+                        <Typography variant="caption" color="text.secondary" sx={{ fontSize: 9.5 }}>
                           GPS: {Number(p.lat).toFixed(4)}, {Number(p.lng).toFixed(4)}
                         </Typography>
                       )}

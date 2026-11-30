@@ -12,7 +12,7 @@ const mobileTheme = createTheme({
   },
   shape: { borderRadius: 8 },
   typography: {
-    fontFamily: '"Plus Jakarta Sans", "Segoe UI", system-ui, -apple-system, sans-serif',
+    fontFamily: '"Plus Jakarta Sans", sans-serif',
     h5: { fontWeight: 800, letterSpacing: '-0.02em' },
     h6: { fontWeight: 800, fontSize: '1.05rem', letterSpacing: '-0.01em' },
     subtitle1: { fontWeight: 700 },

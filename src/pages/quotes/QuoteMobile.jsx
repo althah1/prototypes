@@ -682,7 +682,7 @@ export default function QuoteMobile() {
               >
                 <CardContent sx={{ p: 1.25, '&:last-child': { pb: 1.25 } }}>
                   <Stack direction="row" justifyContent="space-between" alignItems="center">
-                    <Typography fontFamily="monospace" fontWeight={700} fontSize={10.5} noWrap>
+                    <Typography fontWeight={700} fontSize={10.5} noWrap>
                       {q.no}
                     </Typography>
                     <StatusChip kind="quote" status={q.status} />
@@ -738,7 +738,7 @@ export default function QuoteMobile() {
               <Avatar sx={{ bgcolor: 'success.main', width: 48, height: 48, mb: 0.25 }}>
                 <CheckCircleRoundedIcon sx={{ fontSize: 24, color: 'common.white' }} />
               </Avatar>
-              <Typography fontFamily="monospace" fontWeight={800} fontSize={16}>
+              <Typography fontWeight={800} fontSize={16}>
                 {successQuote?.no}
               </Typography>
               <StatusChip kind="quote" status={successQuote?.status} />
@@ -1007,7 +1007,7 @@ export default function QuoteMobile() {
             >
               <CardContent sx={{ p: 1.25, '&:last-child': { pb: 1.25 } }}>
                 <Stack direction="row" justifyContent="space-between" alignItems="center">
-                  <Typography fontFamily="monospace" fontWeight={700} fontSize={10.5} noWrap>
+                  <Typography fontWeight={700} fontSize={10.5} noWrap>
                     {o.no}
                   </Typography>
                   <StatusChip kind="order" status={o.status} />
@@ -1299,6 +1299,190 @@ export default function QuoteMobile() {
             onClick={() => setDraft((d) => ({ ...d, step: 'review' }))}
           />
         )}
+      </Stack>
+    );
+  }
+
+  if (step === 'review') {
+    return (
+      <Stack spacing={1.25} sx={{ pb: 7 }}>
+        <StepHeader title="Review Penawaran" onBack={() => setDraft((d) => ({ ...d, step: 'items' }))} step={2} />
+
+        <Card elevation={0} sx={{ borderRadius: 1, border: '1px solid', borderColor: 'divider' }}>
+          <CardContent sx={{ p: 1.25, '&:last-child': { pb: 1.25 } }}>
+            <Typography fontWeight={700} fontSize={13}>{selectedTarget?.name}</Typography>
+            <Typography variant="caption" color="text.secondary" display="block" sx={{ mb: 0.75, fontSize: 9.5 }}>
+              {selectedTarget?.address || '-'}
+            </Typography>
+            <Typography variant="caption" color="text.secondary" sx={{ fontSize: 9.5 }}>
+              Berlaku s.d {validUntil}
+            </Typography>
+
+            <Stack spacing={0.75}>
+              {(draft?.items || []).map((i) => {
+                const p = (db.products || []).find((x) => x.id === i.productId);
+                if (!p) return null;
+                const calc = resolveItemCalc(i, p);
+                if (calc.validQty < 1) return null;
+                return (
+                  <Box key={i.productId} sx={{ borderBottom: '1px dashed', borderColor: 'divider', pb: 0.75, '&:last-child': { borderBottom: 0, pb: 0 } }}>
+                    <Stack direction="row" justifyContent="space-between" alignItems="center" spacing={0.5}>
+                      <Typography fontWeight={700} fontSize={11.5} noWrap sx={{ mb: 0.2, flex: 1 }}>{p.name}</Typography>
+                      {calc.validDisc > 0 && (
+                        <Chip size="small" color="warning" label={`Disc ${calc.validDisc}%`} sx={{ height: 18, fontSize: '0.625rem', fontWeight: 700 }} />
+                      )}
+                    </Stack>
+                    <Stack direction="row" justifyContent="space-between" alignItems="center">
+                      <Typography variant="caption" color="text.secondary" sx={{ fontSize: 10 }}>
+                        {calc.validQty} {calc.uom.value} × {formatRupiah(calc.uom.price)}
+                        {calc.uom.pcsPerUnit > 1 ? ` (baseQty: ${calc.baseQty} pcs)` : ` (${calc.baseQty} pcs)`}
+                      </Typography>
+                      <Box sx={{ textAlign: 'right', whiteSpace: 'nowrap' }}>
+                        {calc.validDisc > 0 && (
+                          <Typography variant="caption" color="text.secondary" sx={{ textDecoration: 'line-through', mr: 0.5, fontSize: 9.5 }}>
+                            {formatRupiah(calc.gross)}
+                          </Typography>
+                        )}
+                        <Typography component="span" variant="body2" fontWeight={700} sx={{ fontSize: 11 }}>
+                          {formatRupiah(calc.line)}
+                        </Typography>
+                      </Box>
+                    </Stack>
+                  </Box>
+                );
+              })}
+            </Stack>
+          </CardContent>
+        </Card>
+
+        <Card elevation={0} sx={{ borderRadius: 1, border: '1px solid', borderColor: 'divider' }}>
+          <CardContent sx={{ p: 1.25, '&:last-child': { pb: 1.25 } }}>
+            <Stack spacing={0.4} sx={{ mt: 1.25, pt: 1, borderTop: '1px solid', borderColor: 'divider' }}>
+              {draftSummary.discTotal > 0 && (
+                <>
+                  <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ fontSize: 11 }}>
+                    <Typography variant="body2" color="text.secondary">Subtotal Kotor</Typography>
+                    <Typography variant="body2" sx={{ whiteSpace: 'nowrap' }}>{formatRupiah(draftSummary.grossSubtotal)}</Typography>
+                  </Stack>
+                  <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ fontSize: 11 }}>
+                    <Typography variant="body2" color="warning.dark">Total Diskon Item</Typography>
+                    <Typography variant="body2" color="warning.dark" fontWeight={600} sx={{ whiteSpace: 'nowrap' }}>
+                      -{formatRupiah(draftSummary.discTotal)}
+                    </Typography>
+                  </Stack>
+                </>
+              )}
+              <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ fontSize: 11 }}>
+                <Typography variant="body2" color="text.secondary">Subtotal Bersih</Typography>
+                <Typography variant="body2" sx={{ whiteSpace: 'nowrap' }}>{formatRupiah(draftSummary.subtotal)}</Typography>
+              </Stack>
+              <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ fontSize: 11 }}>
+                <Typography variant="body2" color="text.secondary">PPN {Math.round(TAX_RATE * 100)}%</Typography>
+                <Typography variant="body2" sx={{ whiteSpace: 'nowrap' }}>{formatRupiah(draftSummary.tax)}</Typography>
+              </Stack>
+              <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ fontSize: 11.5 }}>
+                <Typography variant="body2" fontWeight={800}>TOTAL</Typography>
+                <Typography variant="body2" fontWeight={800} color="primary" sx={{ whiteSpace: 'nowrap' }}>
+                  {formatRupiah(draftSummary.total)}
+                </Typography>
+              </Stack>
+            </Stack>
+          </CardContent>
+        </Card>
+
+        <Card elevation={0} sx={{ borderRadius: 1, border: '1px solid', borderColor: 'divider' }}>
+          <CardContent sx={{ p: 1.25, '&:last-child': { pb: 1.25 } }}>
+            <Stack spacing={1}>
+              <TextField
+                select
+                label="Metode Pembayaran *"
+                value={metode}
+                onChange={(e) => setMetode(e.target.value)}
+                size="small"
+              >
+                {METODE_BAYAR.map((m) => (
+                  <MenuItem key={m.v} value={m.v}>{m.l}</MenuItem>
+                ))}
+              </TextField>
+
+              {metode === 'transfer' &&
+                (banks.length ? (
+                  <TextField
+                    select
+                    label="Rekening Bank Tujuan *"
+                    value={bankId}
+                    onChange={(e) => setBankId(e.target.value)}
+                    helperText="Rekening resmi perusahaan untuk transfer pelanggan."
+                    size="small"
+                    MenuProps={{ PaperProps: { sx: { maxHeight: 250 } } }}
+                  >
+                    {banks.map((b) => (
+                      <MenuItem key={b.id} value={String(b.id)}>
+                        <Box>
+                          <Typography variant="body2" fontWeight={600} sx={{ fontSize: 11.5 }}>{b.nama}</Typography>
+                          <Typography variant="caption" color="text.secondary" sx={{ fontSize: 10 }}>
+                            {b.noRekening} {b.atasNama ? `— a.n. ${b.atasNama}` : ''}
+                          </Typography>
+                        </Box>
+                      </MenuItem>
+                    ))}
+                  </TextField>
+                ) : (
+                  <Alert severity="warning" sx={{ fontSize: 11 }}>
+                    Belum ada rekening bank perusahaan aktif di Master Data Bank.
+                  </Alert>
+                ))}
+
+              {metode === 'termin' && (
+                <TextField
+                  select
+                  label="Jatuh Tempo (Termin) *"
+                  value={terminHari}
+                  onChange={(e) => setTerminHari(e.target.value)}
+                  size="small"
+                >
+                  {TERMIN_OPTS.map((d) => (
+                    <MenuItem key={d} value={String(d)}>Termin {d} hari</MenuItem>
+                  ))}
+                </TextField>
+              )}
+
+              <TextField
+                select
+                label="Masa Berlaku Penawaran *"
+                value={validUntil}
+                onChange={(e) => setValidUntil(e.target.value)}
+                type="date"
+                size="small"
+                inputProps={{ min: today }}
+              />
+            </Stack>
+          </CardContent>
+        </Card>
+
+        <Card elevation={0} sx={{ borderRadius: 1, border: '1px solid', borderColor: 'divider' }}>
+          <CardContent sx={{ p: 1.25, '&:last-child': { pb: 1.25 } }}>
+            <Stack spacing={1}>
+              <TextField label="Catatan (opsional, maks 255)" multiline minRows={2} value={note}
+                onChange={(e) => setNote(e.target.value)} inputProps={{ maxLength: 255 }} size="small" />
+              <TextField label="Syarat & Ketentuan (opsional, maks 255)" multiline minRows={2} value={syarat}
+                onChange={(e) => setSyarat(e.target.value)} inputProps={{ maxLength: 255 }} size="small" />
+            </Stack>
+          </CardContent>
+        </Card>
+
+        <Typography variant="caption" color="text.secondary" align="center" sx={{ fontSize: 10 }}>
+          Diskon di atas {QUOTE_DISCOUNT_LIMIT}% akan menunggu persetujuan Supervisor sebelum dapat dikirim.
+        </Typography>
+
+        <BottomBar
+          itemCount={draftSummary.totalUnits}
+          total={draftSummary.total}
+          actionLabel="Simpan & Ajukan"
+          onClick={submitQuote}
+          disabled={!draft?.items.length || draftSummary.hasError || Boolean(validUntilError) || (metode === 'transfer' && !bankId)}
+          loading={submitting}
+        />
       </Stack>
     );
   }

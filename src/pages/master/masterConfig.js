@@ -1,15 +1,12 @@
 /* =====================================================
    Konfigurasi entitas Master Data — dipakai EntityPage.jsx
    (CRUD generik): Perusahaan, Gudang, Supplier, Area Kerja,
-   Sales, Supervisor, Outlet, Kategori Prospek, Jenis Tugas.
+   Sales, Supervisor, Outlet, Master Prospek + Kategori Prospek
+   (sub-master), Jenis Tugas.
    PRODUK = halaman kustom (Produk.jsx) — baris = produk × gudang.
-
-   KONVENSI:
-   - refs / refsItems / multiSelect / codeGen / cascade / fmt — lihat riwayat.
-   - Validasi khusus Perusahaan (hasil diskusi tim): NPWP, telepon,
-     rekening berpola; Nama Bank = dropdown statis (siap pindah ke
-     Master Data Bank via optionsFrom kalau tim memutuskan).
-===================================================== */
+   MASTER PROSPEK = halaman kustom (MasterProspekPage.jsx) — 2 tab:
+   Data Prospek (utama) + Kategori Prospek (sub-master).
+   ===================================================== */
 
 const ALNUM = /^[A-Za-z0-9-]+$/;
 const PHONE = /^[0-9]{10,15}$/;
@@ -364,12 +361,14 @@ export const MASTER_CONFIG = {
     search: ['code', 'name', 'owner', 'address'],
   },
 
-  /* 8 — KATEGORI PROSPEK */
+  /* 8 — KATEGORI PROSPEK (sub-master dari Master Prospek) */
   'kategori-prospek': {
     title: 'Master — Kategori Prospek',
-    sub: 'Klasifikasi tingkatan potensi calon pelanggan (Hot/Warm/Cold Lead).',
+    sub: 'Klasifikasi tingkatan potensi calon pelanggan (Hot/Warm/Cold Lead) — sub-master dari Master Prospek.',
     table: 'prospectCategories',
     addLabel: 'Kategori',
+    subMaster: true,
+    parentSlug: 'prospek',
     uniques: ['name'],
     refs: [
       { table: 'prospects', field: 'categoryId', label: 'prospek' },
@@ -391,7 +390,14 @@ export const MASTER_CONFIG = {
     search: ['name'],
   },
 
-  /* 9 — TUGAS (JENIS) */
+  /* 9 — PROSPEK: halaman KUSTOM (MasterProspekPage.jsx) — 2 tab: Data Prospek (utama) + Kategori Prospek (sub). */
+  prospek: {
+    title: 'Master Prospek dan Kategori Prospek',
+    sub: 'Kelola data calon mitra toko (prospek) sebagai master utama, dengan klasifikasi kategori prospek sebagai sub-master.',
+    customPage: 'MasterProspekPage',
+  },
+
+  /* 10 — TUGAS (JENIS) */
   tugas: {
     title: 'Master — Jenis Tugas',
     sub: 'Standarisasi aktivitas lapangan — menentukan formulir dinamis di Web Mobile.',

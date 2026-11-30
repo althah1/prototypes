@@ -566,7 +566,7 @@ export default function TaskDesktop() {
                   }}
                   onClick={() => setDetailTask(t)}
                 >
-                  <TableCell sx={{ fontFamily: 'monospace', fontSize: 13 }}>{t.date}</TableCell>
+                  <TableCell sx={{ fontSize: 13 }}>{t.date}</TableCell>
                   <TableCell>
                     <Box title={salesName(t.salesId)} sx={{ maxWidth: 150, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                       {salesName(t.salesId)}

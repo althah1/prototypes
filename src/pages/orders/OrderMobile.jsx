@@ -443,7 +443,7 @@ export default function OrderMobile() {
             sx={{ cursor: 'pointer', borderRadius: 1, border: '1px solid', borderColor: 'divider' }}>
             <CardContent sx={{ p: 1.25, '&:last-child': { pb: 1.25 } }}>
               <Stack direction="row" justifyContent="space-between" alignItems="center">
-                <Typography fontFamily="monospace" fontWeight={700} fontSize={10.5} noWrap>{o.no}</Typography>
+                <Typography fontWeight={700} fontSize={10.5} noWrap>{o.no}</Typography>
                 <StatusChip kind="order" status={o.status} />
               </Stack>
               <Typography variant="caption" color="text.secondary" display="block" noWrap sx={{ fontSize: 9.5 }}>
@@ -467,7 +467,7 @@ export default function OrderMobile() {
               <Avatar sx={{ bgcolor: 'success.main', width: 48, height: 48, mb: 0.25 }}>
                 <CheckCircleRoundedIcon sx={{ fontSize: 24, color: 'common.white' }} />
               </Avatar>
-              <Typography fontFamily="monospace" fontWeight={800} fontSize={16}>{successOrder?.no}</Typography>
+              <Typography fontWeight={800} fontSize={16}>{successOrder?.no}</Typography>
               <StatusChip kind="order" status="submitted" />
               <Typography variant="body2" sx={{ fontSize: 11 }}>Total: <b>{formatRupiah(successOrder?.total || 0)}</b></Typography>
               <Typography variant="caption" color="text.secondary" align="center" sx={{ fontSize: 10 }}>

@@ -299,14 +299,14 @@ export default function Billing() {
                   }}
                 >
                   <TableCell>
-                    <Typography sx={{ fontFamily: 'monospace', fontSize: 13, fontWeight: 700 }} title={i.no}>
+                    <Typography sx={{ fontSize: 13, fontWeight: 700 }} title={i.no}>
                       {i.no}
                     </Typography>
-                    <Typography variant="caption" color="text.secondary" sx={{ fontFamily: 'monospace', display: 'block' }} title={i.orderNo}>
+                    <Typography variant="caption" color="text.secondary" sx={{ display: 'block' }} title={i.orderNo}>
                       {i.orderNo}
                     </Typography>
                   </TableCell>
-                  <TableCell sx={{ fontFamily: 'monospace', fontSize: 13 }}>{i.date}</TableCell>
+                  <TableCell sx={{ fontSize: 13 }}>{i.date}</TableCell>
                   <TableCell>
                     <Box title={outletName(i.outletId)} sx={{ maxWidth: 170, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', fontWeight: 600 }}>
                       {outletName(i.outletId)}
@@ -488,7 +488,7 @@ export default function Billing() {
                     {payInvoice.installments?.map((a) => (
                       <TableRow key={a.ke} hover>
                         <TableCell sx={{ fontWeight: 650 }}>Angsuran ke-{a.ke}</TableCell>
-                        <TableCell sx={{ fontFamily: 'monospace', fontSize: 13 }}>{a.jatuhTempo || '-'}</TableCell>
+                        <TableCell sx={{ fontSize: 13 }}>{a.jatuhTempo || '-'}</TableCell>
                         <TableCell align="right" sx={{ fontWeight: 700, fontVariantNumeric: 'tabular-nums' }}>
                           {formatRupiah(a.nominal)}
                         </TableCell>
@@ -599,7 +599,7 @@ export default function Billing() {
                         <TableRow key={idx}>
                           <TableCell>
                             <Typography variant="body2" fontWeight={650}>{it.productName || it.name}</Typography>
-                            <Typography variant="caption" color="text.secondary" sx={{ fontFamily: 'monospace' }}>{it.sku}</Typography>
+                            <Typography variant="caption" color="text.secondary" sx={{  }}>{it.sku}</Typography>
                           </TableCell>
                           <TableCell align="right" sx={{ fontVariantNumeric: 'tabular-nums' }}>{it.qty} {it.unit || 'pcs'}</TableCell>
                           <TableCell align="right" sx={{ fontVariantNumeric: 'tabular-nums' }}>{formatRupiah(it.price)}</TableCell>
@@ -647,7 +647,7 @@ export default function Billing() {
                       <TableBody>
                         {detailInvoice.payments.map((p, idx) => (
                           <TableRow key={idx}>
-                            <TableCell sx={{ fontFamily: 'monospace', fontSize: 12 }}>{p.ts}</TableCell>
+                            <TableCell sx={{ fontSize: 12 }}>{p.ts}</TableCell>
                             <TableCell>{p.metode}</TableCell>
                             <TableCell>{p.keterangan || '-'}</TableCell>
                             <TableCell align="right" sx={{ fontWeight: 700, color: 'success.main', fontVariantNumeric: 'tabular-nums' }}>

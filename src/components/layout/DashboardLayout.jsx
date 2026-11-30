@@ -55,7 +55,7 @@ const GROUPS = [
     { path: '/dashboard/master/gudang',           label: 'Gudang',           icon: WarehouseRoundedIcon,         roles: ['admin', 'supervisor'] },
     { path: '/dashboard/master/produk',           label: 'Produk',           icon: Inventory2RoundedIcon,        roles: ['admin', 'supervisor'] },
     { path: '/dashboard/master/supplier',         label: 'Supplier',         icon: LocalShippingRoundedIcon,     roles: ['admin', 'supervisor'] },
-    { path: '/dashboard/master/kategori-prospek', label: 'Kategori Prospek', icon: TrackChangesRoundedIcon,      roles: ['admin', 'supervisor'] },
+    { path: '/dashboard/master/prospek',     label: 'prospek & kategori',   icon: TrackChangesRoundedIcon,      roles: ['admin', 'supervisor'] },
     { path: '/dashboard/master/tugas',            label: 'Jenis Tugas',      icon: AssignmentRoundedIcon,        roles: ['admin', 'supervisor'] },
   ]},
   { label: 'Operasional', financeLabel: 'Referensi (Lihat)', financeOrder: 3, items: [
@@ -63,7 +63,6 @@ const GROUPS = [
     { path: '/dashboard/quotations', label: 'Quotation',             icon: DescriptionRoundedIcon,    roles: ['admin', 'supervisor'] },
     { path: '/dashboard/orders',     label: 'Entry Order',           icon: ReceiptLongRoundedIcon,    roles: ['admin', 'supervisor', 'finance'] },
     { path: '/dashboard/audit',      label: 'Audit & Survey',        icon: FactCheckRoundedIcon,      roles: ['admin', 'supervisor'] },
-    { path: '/dashboard/prospek',    label: 'Prospek & Klasifikasi', icon: TrackChangesRoundedIcon,   roles: ['supervisor'] },
     { path: '/dashboard/gps',        label: 'GPS Monitoring',        icon: LocationOnRoundedIcon,     roles: ['admin', 'supervisor'] },
   ]},
   { label: 'Keuangan', financeOrder: 1, items: [

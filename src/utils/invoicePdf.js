@@ -131,7 +131,7 @@ export function openInvoicePdf(invoice, db) {
 <title>Invoice ${esc(invoice.no)}</title>
 <style>
   *{box-sizing:border-box}
-  body{font-family:'Segoe UI',Arial,sans-serif;color:#0f172a;font-size:12.5px;margin:32px;max-width:780px}
+  body{font-family:'Plus Jakarta Sans',sans-serif;color:#0f172a;font-size:12.5px;margin:32px;max-width:780px}
   .head{display:flex;justify-content:space-between;align-items:flex-start;border-bottom:3px solid #dc2626;padding-bottom:14px}
   .comp small{color:#64748b}
   .title{text-align:right}

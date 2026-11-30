@@ -37,7 +37,6 @@ import QuoteDesktop from './pages/quotes/QuoteDesktop';
 
 import AuditMobile from './pages/audit/AuditMobile';
 import AuditDesktop from './pages/audit/AuditDesktop';
-import Prospek from './pages/audit/Prospek';
 
 import GpsMobile from './pages/gps/GpsMobile';
 import GpsDesktop from './pages/gps/GpsDesktop';
@@ -75,7 +74,7 @@ export default function App() {
                   <Route path="master/gudang/:id" element={<GudangDetail />} />
                   <Route path="master/produk" element={<EntityPage key="produk" slug="produk" />} />
                   <Route path="master/supplier" element={<EntityPage key="supplier" slug="supplier" />} />
-                  <Route path="master/kategori-prospek" element={<EntityPage key="kategori-prospek" slug="kategori-prospek" />} />
+                  <Route path="master/prospek" element={<EntityPage key="prospek" slug="prospek" />} />
                   <Route path="master/tugas" element={<EntityPage key="tugas" slug="tugas" />} />
 
                   {/* Khusus Admin & Supervisor */}
@@ -87,10 +86,7 @@ export default function App() {
                     <Route path="gps" element={<GpsDesktop />} />
                   </Route>
 
-                  {/* Khusus Supervisor (klasifikasi & data prospek) */}
-                  <Route element={<RequireRole roles={['supervisor']} />}>
-                    <Route path="prospek" element={<Prospek />} />
-                  </Route>
+                  {/* Khusus Supervisor (klasifikasi & data prospek — dipindah ke Master Prospek) */}
                 </Route>
               </Route>
 

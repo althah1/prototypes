@@ -124,7 +124,7 @@ export default function GpsMobile() {
             <Box sx={{ minWidth: 0 }}>
               <Typography variant="body2">
                 <b>Posisi Anda:</b>{' '}
-                <Typography component="span" sx={{ fontFamily: 'monospace', fontSize: 13 }}>
+                <Typography component="span" sx={{ fontSize: 13 }}>
                   {pos.lat.toFixed(5)}, {pos.lng.toFixed(5)}
                 </Typography>
               </Typography>

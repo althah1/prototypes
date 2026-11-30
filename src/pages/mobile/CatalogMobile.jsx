@@ -176,7 +176,7 @@ export default function CatalogMobile() {
                 </Avatar>
                 <Box sx={{ flex: 1, minWidth: 0 }}>
                   <Stack direction="row" justifyContent="space-between" alignItems="center" spacing={0.5}>
-                    <Typography variant="caption" sx={{ fontFamily: 'monospace', fontWeight: 700, color: 'text.secondary', fontSize: 9.5 }}>
+                    <Typography variant="caption" sx={{ fontWeight: 700, color: 'text.secondary', fontSize: 9.5 }}>
                       {p.sku} • {p.category || '-'}
                     </Typography>
                     <Chip

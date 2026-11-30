@@ -216,7 +216,7 @@ export default function Home() {
         <Card key={o.id} elevation={0} sx={{ borderRadius: 1.5, border: '1px solid', borderColor: 'divider' }}>
           <CardContent sx={{ p: 1.5, '&:last-child': { pb: 1.5 }, display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 1 }}>
             <Box sx={{ minWidth: 0 }}>
-              <Typography fontFamily="monospace" fontWeight={700} fontSize={11} noWrap>{o.no}</Typography>
+              <Typography fontWeight={700} fontSize={11} noWrap>{o.no}</Typography>
               <Typography variant="caption" color="text.secondary" noWrap display="block" sx={{ fontSize: 9.5 }}>{outletOf(o.outletId).name} • {o.date}</Typography>
             </Box>
             <Stack direction="row" spacing={0.75} alignItems="center">

@@ -14,7 +14,6 @@ import {
   Alert,
   Chip,
   Dialog,
-  DialogTitle,
   DialogContent,
   DialogActions,
   TextField
@@ -29,6 +28,7 @@ import InfoRoundedIcon from '@mui/icons-material/InfoRounded';
 import CloseRoundedIcon from '@mui/icons-material/CloseRounded';
 import SaveRoundedIcon from '@mui/icons-material/SaveRounded';
 import PageHeader from '../../components/ui/PageHeader';
+import { ModalHeader } from '../../components/ui/DetailGrid';
 import { useDb } from '../../store/DbContext';
 import { useAuth } from '../../store/AuthContext';
 import { useToast } from '../../components/ui/ToastProvider';
@@ -37,7 +37,6 @@ export default function Perusahaan() {
   const { user } = useAuth();
   const { db, update, insert } = useDb();
   const { toast } = useToast();
-  // Hanya Admin yang berhak mengubah identitas legal perusahaan. Supervisor dan Finance = Lihat Saja
   const readOnly = user?.role === 'finance' || user?.role === 'supervisor';
 
   const companyList = db.companies || [];
@@ -133,59 +132,93 @@ export default function Perusahaan() {
         </CardContent>
       </Card>
 
-      <Dialog open={openModal} onClose={() => setOpenModal(false)} maxWidth="sm" fullWidth PaperProps={{ sx: { borderRadius: 1.5 } }}>
-        <DialogTitle sx={{ fontWeight: 800, borderBottom: '1px solid', borderColor: 'divider', px: 3, py: 2 }}>
-          Ubah Profil Legal Perusahaan
-        </DialogTitle>
-        <DialogContent dividers sx={{ p: 3 }}>
-          <Stack spacing={2} sx={{ mt: 1 }}>
-            <TextField
-              size="small"
-              label="Nama Resmi Perusahaan"
-              value={formData.name || ''}
-              onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-              fullWidth
-              required
-            />
-            <TextField
-              size="small"
-              label="NPWP Perusahaan"
-              value={formData.npwp || ''}
-              onChange={(e) => setFormData({ ...formData, npwp: e.target.value })}
-              placeholder="Contoh: 01.234.567.8-901.000"
-              fullWidth
-            />
-            <TextField
-              size="small"
-              label="Nomor Telepon / Hotline"
-              value={formData.phone || ''}
-              onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
-              fullWidth
-            />
-            <TextField
-              size="small"
-              label="Email Resmi Perusahaan"
-              type="email"
-              value={formData.email || ''}
-              onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-              fullWidth
-            />
-            <TextField
-              size="small"
-              label="Alamat Lengkap Kantor Pusat"
-              value={formData.address || ''}
-              onChange={(e) => setFormData({ ...formData, address: e.target.value })}
-              multiline
-              rows={3}
-              fullWidth
-            />
-          </Stack>
+      <Dialog
+        open={openModal}
+        onClose={() => setOpenModal(false)}
+        maxWidth="md"
+        fullWidth
+        PaperProps={{
+          sx: {
+            borderRadius: 1.25,
+            border: '1px solid',
+            borderColor: 'divider',
+            boxShadow: '0 16px 48px rgba(15,23,42,0.12)',
+          },
+        }}
+      >
+        <ModalHeader
+          title="Ubah Profil Legal Perusahaan"
+          subtitle="Perbarui identitas resmi perusahaan yang dipakai pada kop dokumen"
+        />
+        <DialogContent dividers sx={{ overflowX: 'hidden', p: { xs: 2, sm: 3 } }}>
+          <Box
+            sx={{
+              display: 'grid',
+              gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' },
+              gap: 2,
+            }}
+          >
+            <Box sx={{ gridColumn: { xs: '1 / -1', sm: 'auto' } }}>
+              <TextField
+                size="small"
+                label="Nama Resmi Perusahaan *"
+                value={formData.name || ''}
+                onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+                fullWidth
+                required
+              />
+            </Box>
+            <Box sx={{ gridColumn: { xs: '1 / -1', sm: 'auto' } }}>
+              <TextField
+                size="small"
+                label="NPWP Perusahaan"
+                value={formData.npwp || ''}
+                onChange={(e) => setFormData({ ...formData, npwp: e.target.value })}
+                placeholder="Contoh: 01.234.567.8-901.000"
+                fullWidth
+              />
+            </Box>
+            <Box sx={{ gridColumn: { xs: '1 / -1', sm: 'auto' } }}>
+              <TextField
+                size="small"
+                label="Nomor Telepon / Hotline"
+                value={formData.phone || ''}
+                onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
+                fullWidth
+              />
+            </Box>
+            <Box sx={{ gridColumn: { xs: '1 / -1', sm: 'auto' } }}>
+              <TextField
+                size="small"
+                label="Email Resmi Perusahaan"
+                type="email"
+                value={formData.email || ''}
+                onChange={(e) => setFormData({ ...formData, email: e.target.value })}
+                fullWidth
+              />
+            </Box>
+            <Box sx={{ gridColumn: { xs: '1 / -1', sm: '1 / -1' } }}>
+              <TextField
+                size="small"
+                label="Alamat Lengkap Kantor Pusat"
+                value={formData.address || ''}
+                onChange={(e) => setFormData({ ...formData, address: e.target.value })}
+                multiline
+                rows={3}
+                fullWidth
+              />
+            </Box>
+          </Box>
         </DialogContent>
-        <DialogActions sx={{ px: 3, py: 2, borderTop: '1px solid', borderColor: 'divider', justifyContent: 'flex-end', gap: 1.5 }}>
-          <Button variant="outlined" color="inherit" onClick={() => setOpenModal(false)} startIcon={<CloseRoundedIcon />} sx={{ borderRadius: 1 }}>
+        <DialogActions sx={{ p: { xs: 2, sm: 2.5 }, justifyContent: 'flex-end', gap: 1.25 }}>
+          <Button onClick={() => setOpenModal(false)} variant="outlined" color="inherit" sx={{ borderRadius: 1, fontWeight: 600 }}>
             Batal
           </Button>
-          <Button variant="contained" color="primary" onClick={handleSave} startIcon={<SaveRoundedIcon />} sx={{ borderRadius: 1, fontWeight: 700 }}>
+          <Button
+            variant="contained"
+            onClick={handleSave}
+            sx={{ borderRadius: 1, fontWeight: 650, px: 2.5 }}
+          >
             Simpan Perubahan
           </Button>
         </DialogActions>

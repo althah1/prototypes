@@ -47,6 +47,7 @@ import VisibilityRoundedIcon from '@mui/icons-material/VisibilityRounded';
 import { MASTER_CONFIG } from './masterConfig';
 import ProdukPage from './Produk';
 import PerusahaanPage from './Perusahaan';
+import MasterProspekPage from './MasterProspekPage';
 import { useAuth } from '../../store/AuthContext';
 import { useDb } from '../../store/DbContext';
 import { useToast } from '../../components/ui/ToastProvider';
@@ -98,6 +99,7 @@ function nextAutoCode(rows, field, prefix) {
 export default function EntityPage({ slug }) {
   if (slug === 'produk') return <ProdukPage />;
   if (slug === 'perusahaan') return <PerusahaanPage />;
+  if (slug === 'prospek') return <MasterProspekPage />;
   return <EntityPageInner slug={slug} />;
 }
 
@@ -474,7 +476,6 @@ function EntityPageInner({ slug }) {
                     py: 0.2,
                     borderRadius: '4px',
                     bgcolor: 'action.hover',
-                    fontFamily: 'monospace',
                     fontWeight: 700,
                     fontSize: 11,
                   }}
@@ -718,7 +719,6 @@ function EntityPageInner({ slug }) {
       <ModalHeader
         title={editing ? `Ubah ${cfg.addLabel} — ${labelOf(editing)}` : `Tambah ${cfg.addLabel} Baru`}
         subtitle={`Isi data ${cfg.addLabel.toLowerCase()} secara lengkap dan valid`}
-        onClose={saving ? undefined : handleUserDismiss}
       />
       <DialogContent dividers sx={{ overflowX: 'hidden', p: { xs: 2, sm: 3 } }}>
         {errors._form && <Alert severity="error" sx={{ mb: 2.5 }}>{errors._form}</Alert>}

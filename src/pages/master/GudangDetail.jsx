@@ -233,14 +233,14 @@ export default function GudangDetail() {
                     <Typography variant="body2" fontWeight={650} noWrap title={r.name} sx={{ maxWidth: 260 }}>
                       {r.name}
                     </Typography>
-                    <Typography variant="caption" color="text.secondary" sx={{ fontFamily: 'monospace' }}>
+                    <Typography variant="caption" color="text.secondary" sx={{  }}>
                       {r.sku}
                     </Typography>
                   </TableCell>
-                  <TableCell align="right" sx={{ fontFamily: 'monospace', fontSize: 13 }}>
+                  <TableCell align="right" sx={{ fontSize: 13 }}>
                     {r.tercatat}
                   </TableCell>
-                  <TableCell align="right" sx={{ fontFamily: 'monospace', fontSize: 13, color: r.reserved > 0 ? 'warning.dark' : 'text.secondary' }}>
+                  <TableCell align="right" sx={{ fontSize: 13, color: r.reserved > 0 ? 'warning.dark' : 'text.secondary' }}>
                     {r.reserved}
                   </TableCell>
                   <TableCell align="right" sx={{ fontVariantNumeric: 'tabular-nums' }}>
@@ -248,7 +248,7 @@ export default function GudangDetail() {
                       {r.tersedia}
                     </Typography>
                   </TableCell>
-                  <TableCell align="right" sx={{ fontFamily: 'monospace', fontSize: 13, color: 'text.secondary' }}>
+                  <TableCell align="right" sx={{ fontSize: 13, color: 'text.secondary' }}>
                     {r.minimum}
                   </TableCell>
                   <TableCell>
@@ -269,7 +269,7 @@ export default function GudangDetail() {
                       sx={{ borderRadius: '6px', fontSize: 11 }}
                     />
                   </TableCell>
-                  <TableCell sx={{ fontFamily: 'monospace', fontSize: 12, color: 'text.secondary' }}>
+                  <TableCell sx={{ fontSize: 12, color: 'text.secondary' }}>
                     {r.lastUpdate}
                   </TableCell>
                   <TableCell sx={{ fontSize: 12, color: 'text.secondary' }}>

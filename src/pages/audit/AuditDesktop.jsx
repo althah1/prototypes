@@ -25,11 +25,14 @@ import DownloadRoundedIcon from '@mui/icons-material/DownloadRounded';
 import TuneRoundedIcon from '@mui/icons-material/TuneRounded';
 import AddRoundedIcon from '@mui/icons-material/AddRounded';
 import DeleteRoundedIcon from '@mui/icons-material/DeleteRounded';
+import EditRoundedIcon from '@mui/icons-material/EditRounded';
 import DescriptionRoundedIcon from '@mui/icons-material/DescriptionRounded';
 import ScheduleRoundedIcon from '@mui/icons-material/ScheduleRounded';
 import CheckCircleOutlineRoundedIcon from '@mui/icons-material/CheckCircleOutlineRounded';
+import CheckCircleRoundedIcon from '@mui/icons-material/CheckCircleRounded';
 import ErrorOutlineRoundedIcon from '@mui/icons-material/ErrorOutlineRounded';
 import AttachMoneyRoundedIcon from '@mui/icons-material/AttachMoneyRounded';
+import RadioButtonUncheckedRoundedIcon from '@mui/icons-material/RadioButtonUncheckedRounded';
 import Dialog from '@mui/material/Dialog';
 import DialogTitle from '@mui/material/DialogTitle';
 import DialogContent from '@mui/material/DialogContent';
@@ -47,73 +50,78 @@ import {
   QUESTION_TYPES,
   DEFAULT_AUDIT_TEMPLATE,
   getActiveAuditTemplate,
+  getAuditTemplates,
+  isTemplateLocked,
   exportAuditsCsv,
   exportAuditsExcel
 } from '../../utils/auditUtils';
 import { useToast } from '../../components/ui/ToastProvider';
 import { nowStamp } from '../../utils/helpers';
 
-function AuditTemplateBuilderDialog({ open, onClose }) {
+function AuditTemplateManager({ open, onClose }) {
   const { db, mutate } = useDb();
+  const { user } = useAuth();
   const { toast } = useToast();
-  const activeTpl = getActiveAuditTemplate(db);
+  const isAdmin = user?.role === 'admin';
 
+  const [templates, setTemplates] = useState([]);
+  const [viewMode, setViewMode] = useState('list');
+  const [currentTpl, setCurrentTpl] = useState(null);
   const [formName, setFormName] = useState('');
   const [formDesc, setFormDesc] = useState('');
   const [questions, setQuestions] = useState([]);
 
-  // Muat data template aktif saat dialog dibuka
   useEffect(() => {
-    if (open && activeTpl) {
-      setFormName(activeTpl.name || 'Standar Audit Kondisi & Display Toko');
-      setFormDesc(activeTpl.description || 'Kuesioner evaluasi kebersihan, penataan produk, dan materi promosi di outlet.');
-      setQuestions(
-        Array.isArray(activeTpl.questions) && activeTpl.questions.length > 0
-          ? structuredClone(activeTpl.questions)
-          : [
-              { id: 'q_1', label: 'Kebersihan area pajangan produk', type: 'scale_3', weight: 1, required: true },
-              { id: 'q_2', label: 'Kondisi fisik toko (dinding/lantai/atap)', type: 'scale_3', weight: 1, required: true },
-              { id: 'q_3', label: 'Pencahayaan & sirkulasi udara', type: 'scale_3', weight: 1, required: true },
-              { id: 'q_4', label: 'Kerapian penataan produk', type: 'scale_3', weight: 1, required: true },
-              { id: 'q_5', label: 'Ketersediaan materi promosi (POSM)', type: 'scale_3', weight: 1, required: true },
-            ]
-      );
+    if (open) {
+      setTemplates(getAuditTemplates(db));
+      setViewMode('list');
+      setCurrentTpl(null);
     }
-  }, [open]);
+  }, [open, db]);
 
-  // Tambah baris pertanyaan baru
-  const addQuestion = () => {
-    const nextNum = questions.length + 1;
-    setQuestions([
-      ...questions,
-      {
-        id: `q_${Date.now()}`,
-        label: `Poin Pemeriksaan ${nextNum}`,
-        type: 'scale_3',
-        weight: 1,
-        required: true,
-      },
-    ]);
+  const activeTpl = templates.find((t) => t.status === 'active');
+
+  const startCreate = () => {
+    setFormName('');
+    setFormDesc('');
+    setQuestions([{ id: 'q_1', label: 'Poin Pemeriksaan 1', type: 'scale_3', weight: 1, required: true }]);
+    setCurrentTpl(null);
+    setViewMode('create');
   };
 
-  // Hapus baris pertanyaan
+  const startEdit = (tpl) => {
+    setCurrentTpl(tpl);
+    setFormName(tpl.name || '');
+    setFormDesc(tpl.description || '');
+    setQuestions(Array.isArray(tpl.questions) ? structuredClone(tpl.questions) : []);
+    setViewMode('edit');
+  };
+
+  const startView = (tpl) => {
+    setCurrentTpl(tpl);
+    setViewMode('detail');
+  };
+
+  const addQuestion = () => {
+    const nextNum = questions.length + 1;
+    setQuestions([...questions, { id: `q_${Date.now()}`, label: `Poin Pemeriksaan ${nextNum}`, type: 'scale_3', weight: 1, required: true }]);
+  };
+
   const removeQuestion = (idx) => {
     if (questions.length <= 1) {
-      toast('Kuesioner audit minimal harus memiliki 1 pertanyaan.', 'warning');
+      toast('Kuesioner minimal harus memiliki 1 pertanyaan.', 'warning');
       return;
     }
     setQuestions(questions.filter((_, i) => i !== idx));
   };
 
-  // Update atribut pertanyaan
   const updateQuestion = (idx, patch) => {
     setQuestions(questions.map((q, i) => (i === idx ? { ...q, ...patch } : q)));
   };
 
-  // Simpan langsung — berlaku seketika di lapangan (Live Update)
   const handleSave = () => {
     if (!formName.trim()) {
-      toast('Nama kuesioner wajib diisi.', 'warning');
+      toast('Nama template wajib diisi.', 'warning');
       return;
     }
     if (questions.some((q) => !q.label.trim())) {
@@ -121,177 +129,359 @@ function AuditTemplateBuilderDialog({ open, onClose }) {
       return;
     }
 
-    mutate((draft) => {
-      if (!Array.isArray(draft.auditTemplates) || draft.auditTemplates.length === 0) {
-        draft.auditTemplates = [structuredClone(DEFAULT_AUDIT_TEMPLATE)];
-      }
+    const nextVersion = (currentTpl?.version || 0) + 1;
+    const now = nowStamp();
+    const tplId = currentTpl?.id || Date.now();
 
-      // Selalu perbarui template utama aktif
-      const target = draft.auditTemplates.find((t) => t.status === 'active') || draft.auditTemplates[0];
-      if (target) {
-        target.name = formName.trim();
-        target.description = formDesc.trim();
-        target.questions = structuredClone(questions);
-        target.status = 'active';
-        target.updatedAt = nowStamp();
+    const payload = {
+      id: tplId,
+      code: `TPL-AUD-${String(tplId).padStart(3, '0')}`,
+      name: formName.trim(),
+      description: formDesc.trim(),
+      version: nextVersion,
+      status: viewMode === 'create' ? 'inactive' : (currentTpl?.status || 'inactive'),
+      questions: structuredClone(questions),
+      createdBy: user?.name || 'Admin',
+      createdAt: currentTpl?.createdAt || now,
+      updatedAt: now,
+    };
+
+    mutate((draft) => {
+      if (!Array.isArray(draft.auditTemplates)) draft.auditTemplates = [];
+      const existingIdx = draft.auditTemplates.findIndex((t) => t.id === tplId);
+      if (existingIdx >= 0) {
+        draft.auditTemplates[existingIdx] = payload;
+      } else {
+        draft.auditTemplates.push(payload);
+      }
+      if (viewMode === 'create' && !draft.auditTemplates.find((t) => t.status === 'active')) {
+        payload.status = 'active';
       }
     });
 
-    toast('Kuesioner audit berhasil diperbarui dan langsung aktif untuk tim sales di lapangan.', 'success');
-    onClose();
+    toast(`Template ${viewMode === 'create' ? 'dibuat' : 'diperbarui'} berhasil.`, 'success');
+    setTemplates(getAuditTemplates(db));
+    setViewMode('list');
+    setCurrentTpl(null);
   };
 
-  return (
-    <Dialog open={open} onClose={onClose} maxWidth="md" fullWidth PaperProps={{ sx: { borderRadius: 1.5 } }}>
-      <DialogTitle
-        sx={{
-          fontWeight: 800,
-          borderBottom: '1px solid',
-          borderColor: 'divider',
-          px: 3,
-          py: 2,
-          display: 'flex',
-          justifyContent: 'space-between',
-          alignItems: 'center',
-        }}
-      >
-        <span>Kelola Formulir Kuesioner Audit</span>
-        <Chip label="Aktif di Lapangan" color="success" size="small" sx={{ fontWeight: 700 }} />
-      </DialogTitle>
+  const handleSetActive = (tplId) => {
+    mutate((draft) => {
+      if (!Array.isArray(draft.auditTemplates)) return;
+      draft.auditTemplates.forEach((t) => {
+        t.status = t.id === tplId ? 'active' : 'inactive';
+      });
+    });
+    toast('Template diatur sebagai aktif.', 'success');
+    setTemplates(getAuditTemplates(db));
+  };
 
-      <DialogContent dividers sx={{ p: 3 }}>
-        {/* Pesan Ramah Pengguna (Universal & Bebas Jargon Teknis) */}
-        <Alert severity="info" sx={{ mb: 2.5, borderRadius: 1.5 }}>
-          Perubahan pada formulir ini akan <b>langsung diterapkan</b> pada aplikasi sales saat melakukan audit toko. 
-          Pastikan pertanyaan dan bobot penilaian sudah sesuai sebelum menekan tombol simpan.
-        </Alert>
+  const handleDelete = (tplId) => {
+    const tpl = templates.find((t) => t.id === tplId);
+    if (!tpl) return;
+    const locked = isTemplateLocked(db, tpl);
+    if (locked.locked) {
+      toast(`Template tidak dapat dihapus karena sudah digunakan pada ${locked.auditCount} laporan audit dan ${locked.taskCount} tugas pending.`, 'error');
+      return;
+    }
+    mutate((draft) => {
+      if (!Array.isArray(draft.auditTemplates)) return;
+      draft.auditTemplates = draft.auditTemplates.filter((t) => t.id !== tplId);
+      if (!draft.auditTemplates.find((t) => t.status === 'active') && draft.auditTemplates.length > 0) {
+        draft.auditTemplates[0].status = 'active';
+      }
+    });
+    toast('Template dihapus.', 'success');
+    setTemplates(getAuditTemplates(db));
+  };
 
-        <Stack spacing={2} sx={{ mb: 3 }}>
-          <TextField
-            label="Nama Formulir Audit *"
+  const typeLabel = (type) => {
+    const t = QUESTION_TYPES.find((q) => q.value === type);
+    return t ? t.label : type;
+  };
+
+  if (viewMode === 'detail') {
+    return (
+      <Dialog open={open} onClose={onClose} maxWidth="md" fullWidth PaperProps={{ sx: { borderRadius: 1.5 } }}>
+        <DialogTitle sx={{ fontWeight: 800, borderBottom: '1px solid', borderColor: 'divider', px: { xs: 2, sm: 3 }, py: 2, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+          Detail Template — {currentTpl?.name}
+          <Chip
             size="small"
-            value={formName}
-            onChange={(e) => setFormName(e.target.value)}
-            fullWidth
+            variant={currentTpl?.status === 'active' ? 'filled' : 'outlined'}
+            color={currentTpl?.status === 'active' ? 'success' : 'default'}
+            label={currentTpl?.status === 'active' ? 'AKTIF' : 'NONAKTIF'}
+            sx={{ fontWeight: 700 }}
           />
-          <TextField
-            label="Keterangan / Panduan Singkat"
-            size="small"
-            multiline
-            rows={2}
-            value={formDesc}
-            onChange={(e) => setFormDesc(e.target.value)}
-            fullWidth
-          />
-        </Stack>
+        </DialogTitle>
+        <DialogContent dividers sx={{ p: { xs: 2, sm: 3 } }}>
+          <Box sx={{ mb: 3 }}>
+            <Typography variant="body2" sx={{ fontWeight: 600, mb: 0.5, display: 'block' }}>Kode Template</Typography>
+            <Typography variant="caption" color="text.seconded" sx={{  }}>{currentTpl?.code}</Typography>
+          </Box>
+          <Box sx={{ mb: 3 }}>
+            <Typography variant="body2" sx={{ fontWeight: 600, mb: 0.5, display: 'block' }}>Deskripsi</Typography>
+            <Typography variant="body2" color="text.secondary">{currentTpl?.description || '-'}</Typography>
+          </Box>
+          <Box sx={{ mb: 3 }}>
+            <Typography variant="body2" sx={{ fontWeight: 600, mb: 0.5, display: 'block' }}>Versi</Typography>
+            <Typography variant="body2">v{currentTpl?.version}</Typography>
+          </Box>
+          <Box sx={{ mb: 3 }}>
+            <Typography variant="body2" sx={{ fontWeight: 600, mb: 0.5, display: 'block' }}>Dibuat Oleh</Typography>
+            <Typography variant="body2">{currentTpl?.createdBy || '-'}</Typography>
+          </Box>
+          <Box sx={{ mb: 3 }}>
+            <Typography variant="body2" sx={{ fontWeight: 600, mb: 0.5, display: 'block' }}>Tanggal Dibuat</Typography>
+            <Typography variant="body2">{currentTpl?.createdAt || '-'}</Typography>
+          </Box>
+          <Box sx={{ mb: 3 }}>
+            <Typography variant="body2" sx={{ fontWeight: 600, mb: 0.5, display: 'block' }}>Terakhir Diubah</Typography>
+            <Typography variant="body2">{currentTpl?.updatedAt || '-'}</Typography>
+          </Box>
 
-        <Typography variant="subtitle2" sx={{ fontWeight: 800, mb: 1.5 }}>
-          Daftar Pertanyaan Pemeriksaan ({questions.length} poin)
-        </Typography>
-
-        <Stack spacing={2}>
-          {questions.map((q, idx) => (
-            <Box
-              key={q.id || idx}
-              sx={{
-                p: 2,
-                border: '1px solid',
-                borderColor: 'divider',
-                borderRadius: 1.5,
-                bgcolor: 'background.paper',
-              }}
-            >
-              <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ mb: 1.5 }}>
-                <Typography variant="body2" fontWeight={700}>
-                  Poin #{idx + 1}
-                </Typography>
-                <IconButton
-                  size="small"
-                  color="error"
-                  onClick={() => removeQuestion(idx)}
-                  disabled={questions.length <= 1}
-                  title="Hapus pertanyaan"
-                >
-                  <DeleteRoundedIcon fontSize="small" />
-                </IconButton>
-              </Stack>
-
-              <Stack spacing={1.5}>
-                <TextField
-                  label="Teks Pertanyaan / Aspek yang Diperiksa *"
-                  size="small"
-                  value={q.label}
-                  onChange={(e) => updateQuestion(idx, { label: e.target.value })}
-                  fullWidth
-                />
-
-                <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.5}>
-                  <TextField
-                    select
-                    label="Pilihan Jawaban *"
-                    size="small"
-                    value={q.type || 'scale_3'}
-                    onChange={(e) => updateQuestion(idx, { type: e.target.value })}
-                    sx={{ flex: 1.5 }}
-                  >
-                    {QUESTION_TYPES.map((t) => (
-                      <MenuItem key={t.value} value={t.value}>
-                        {t.label}
-                      </MenuItem>
-                    ))}
-                  </TextField>
-
-                  <TextField
-                    select
-                    label="Tingkat Kepentingan *"
-                    size="small"
-                    value={q.weight || 1}
-                    onChange={(e) => updateQuestion(idx, { weight: Number(e.target.value) })}
-                    sx={{ flex: 0.9 }}
-                  >
-                    <MenuItem value={1}>Normal (1x)</MenuItem>
-                    <MenuItem value={2}>Penting (2x)</MenuItem>
-                    <MenuItem value={3}>Kritis (3x)</MenuItem>
-                  </TextField>
-
-                  <FormControlLabel
-                    control={
-                      <Switch
-                        size="small"
-                        checked={q.required !== false}
-                        onChange={(e) => updateQuestion(idx, { required: e.target.checked })}
-                      />
-                    }
-                    label="Wajib Diisi"
-                    sx={{ ml: 1 }}
-                  />
+          <Typography variant="subtitle2" sx={{ fontWeight: 800, mb: 1.5, mt: 2 }}>
+            Daftar Pertanyaan ({currentTpl?.questions?.length || 0} poin)
+          </Typography>
+          <Stack spacing={1.5}>
+            {(currentTpl?.questions || []).map((q, idx) => (
+              <Box key={q.id || idx} sx={{ p: 1.5, border: '1px solid', borderColor: 'divider', borderRadius: 1, bgcolor: 'background.paper' }}>
+                <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ mb: 1 }}>
+                  <Typography variant="body2" fontWeight={700}>Poin #{idx + 1}</Typography>
+                  <Chip size="small" label={typeLabel(q.type)} sx={{ fontSize: '0.65rem', borderRadius: 1 }} />
                 </Stack>
-              </Stack>
-            </Box>
-          ))}
-        </Stack>
+                <Typography fontWeight={600}>{q.label}</Typography>
+                {Number(q.weight) > 1 && <Typography variant="caption" color="text.secondary" sx={{ mt: 0.25 }}>Bobot: {q.weight}x</Typography>}
+                {q.required !== false && <Typography variant="caption" color="text.secondary" sx={{ mt: 0.25 }}>Wajib diisi</Typography>}
+              </Box>
+            ))}
+          </Stack>
+        </DialogContent>
+        <DialogActions sx={{ px: 3, py: 2, borderTop: '1px solid', borderColor: 'divider', justifyContent: 'flex-end', gap: 1.5 }}>
+          {isAdmin && (
+            <Button variant="outlined" color="inherit" onClick={() => startEdit(currentTpl)} sx={{ borderRadius: 1 }}>
+              Ubah Template
+            </Button>
+          )}
+          {isAdmin && (
+            <Button
+              variant="contained"
+              color={currentTpl?.status === 'active' ? 'default' : 'primary'}
+              onClick={() => handleSetActive(currentTpl?.id)}
+              disabled={currentTpl?.status === 'active'}
+              sx={{ borderRadius: 1, fontWeight: 700 }}
+            >
+              {currentTpl?.status === 'active' ? 'Sudah Aktif' : 'Set Aktif'}
+            </Button>
+          )}
+          {isAdmin && (
+            <Button color="error" variant="outlined" onClick={() => handleDelete(currentTpl?.id)} sx={{ borderRadius: 1 }}>
+              Hapus Template
+            </Button>
+          )}
+          <Button onClick={() => setViewMode('list')} variant="outlined" color="inherit" sx={{ borderRadius: 1 }}>
+            Kembali ke Daftar
+          </Button>
+          <Button onClick={onClose} variant="outlined" color="inherit" sx={{ borderRadius: 1 }}>
+            Tutup
+          </Button>
+        </DialogActions>
+      </Dialog>
+    );
+  }
 
-        <Button
-          startIcon={<AddRoundedIcon />}
-          onClick={addQuestion}
-          variant="outlined"
-          sx={{ mt: 2, borderRadius: 1 }}
-        >
-          Tambah Poin Pertanyaan
-        </Button>
+  if (viewMode === 'edit' || viewMode === 'create') {
+    const isEdit = viewMode === 'edit';
+    return (
+      <Dialog open={open} onClose={onClose} maxWidth="md" fullWidth PaperProps={{ sx: { borderRadius: 1.5 } }}>
+        <DialogTitle sx={{ fontWeight: 800, borderBottom: '1px solid', borderColor: 'divider', px: { xs: 2, sm: 3 }, py: 2, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+          {isEdit ? 'Ubah Template Audit' : 'Buat Template Baru'}
+        </DialogTitle>
+        <DialogContent dividers sx={{ p: { xs: 2, sm: 3 } }}>
+          <Alert severity="info" sx={{ mb: 2.5, borderRadius: 1.5 }}>
+            Pertanyaan yang disusun akan langsung berlaku untuk seluruh sales saat melakukan audit toko.
+          </Alert>
+          <Stack spacing={2} sx={{ mb: 3 }}>
+            <TextField
+              label="Nama Template Audit *"
+              size="small"
+              value={formName}
+              onChange={(e) => setFormName(e.target.value)}
+              fullWidth
+              required
+            />
+            <TextField
+              label="Keterangan / Panduan Singkat"
+              size="small"
+              multiline
+              rows={2}
+              value={formDesc}
+              onChange={(e) => setFormDesc(e.target.value)}
+              fullWidth
+            />
+          </Stack>
+          <Typography variant="subtitle2" sx={{ fontWeight: 800, mb: 1.5 }}>
+            Daftar Pertanyaan Pemeriksaan ({questions.length} poin)
+          </Typography>
+          <Stack spacing={2}>
+            {questions.map((q, idx) => (
+              <Box key={q.id || idx} sx={{ p: 2, border: '1px solid', borderColor: 'divider', borderRadius: 1.5, bgcolor: 'background.paper' }}>
+                <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ mb: 1.5 }}>
+                  <Typography variant="body2" fontWeight={700}>Poin #{idx + 1}</Typography>
+                  <IconButton size="small" color="error" onClick={() => removeQuestion(idx)} disabled={questions.length <= 1} title="Hapus pertanyaan">
+                    <DeleteRoundedIcon fontSize="small" />
+                  </IconButton>
+                </Stack>
+                <Stack spacing={1.5}>
+                  <TextField
+                    label="Teks Pertanyaan / Aspek yang Diperiksa *"
+                    size="small"
+                    value={q.label}
+                    onChange={(e) => updateQuestion(idx, { label: e.target.value })}
+                    fullWidth
+                    required
+                  />
+                  <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.5}>
+                    <TextField
+                      select
+                      label="Pilihan Jawaban *"
+                      size="small"
+                      value={q.type || 'scale_3'}
+                      onChange={(e) => updateQuestion(idx, { type: e.target.value })}
+                      sx={{ flex: 1.5 }}
+                    >
+                      {QUESTION_TYPES.map((t) => (
+                        <MenuItem key={t.value} value={t.value}>{t.label}</MenuItem>
+                      ))}
+                    </TextField>
+                    <TextField
+                      select
+                      label="Tingkat Kepentingan *"
+                      size="small"
+                      value={q.weight || 1}
+                      onChange={(e) => updateQuestion(idx, { weight: Number(e.target.value) })}
+                      sx={{ flex: 0.9 }}
+                    >
+                      <MenuItem value={1}>Normal (1x)</MenuItem>
+                      <MenuItem value={2}>Penting (2x)</MenuItem>
+                      <MenuItem value={3}>Kritis (3x)</MenuItem>
+                    </TextField>
+                    <FormControlLabel
+                      control={
+                        <Switch size="small" checked={q.required !== false} onChange={(e) => updateQuestion(idx, { required: e.target.checked })} />
+                      }
+                      label="Wajib Diisi"
+                      sx={{ ml: 1 }}
+                    />
+                  </Stack>
+                </Stack>
+              </Box>
+            ))}
+          </Stack>
+          <Button startIcon={<AddRoundedIcon />} onClick={addQuestion} variant="outlined" sx={{ mt: 2, borderRadius: 1 }}>
+            Tambah Poin Pertanyaan
+          </Button>
+        </DialogContent>
+        <DialogActions sx={{ px: 3, py: 2, borderTop: '1px solid', borderColor: 'divider', justifyContent: 'flex-end', gap: 1.5 }}>
+          <Button onClick={() => setViewMode('list')} variant="outlined" color="inherit" sx={{ borderRadius: 1 }}>
+            Batal
+          </Button>
+          <Button variant="contained" color="primary" onClick={handleSave} sx={{ fontWeight: 700 }}>
+            {isEdit ? 'Simpan Perubahan Template' : 'Simpan Template Baru'}
+          </Button>
+        </DialogActions>
+      </Dialog>
+    );
+  }
+
+  return (
+    <Dialog open={open} onClose={onClose} maxWidth="lg" fullWidth PaperProps={{ sx: { borderRadius: 1.5 } }}>
+      <DialogTitle sx={{ fontWeight: 800, borderBottom: '1px solid', borderColor: 'divider', px: { xs: 2, sm: 3 }, py: 2, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+        Manajemen Template Audit
+        {isAdmin && (
+          <Button variant="outlined" size="small" startIcon={<AddRoundedIcon />} onClick={startCreate} sx={{ borderRadius: 1, fontWeight: 700, textTransform: 'none' }}>
+            Buat Template Baru
+          </Button>
+        )}
+      </DialogTitle>
+      <DialogContent dividers sx={{ p: { xs: 2, sm: 3 } }}>
+        {templates.length === 0 ? (
+          <Box sx={{ py: 4, textAlign: 'center', color: 'text.secondary' }}>
+            <Typography variant="body2">Belum ada template audit. {isAdmin && 'Klik tombol di kanan atas untuk membuat template baru.'}</Typography>
+          </Box>
+        ) : (
+          <Table size="small" sx={{ width: '100%', border: '1px solid', borderColor: 'divider', borderRadius: 1, overflow: 'hidden' }}>
+            <TableHead sx={{ bgcolor: 'action.hover' }}>
+              <TableRow>
+                <TableCell sx={{ fontWeight: 700 }}>Nama Template</TableCell>
+                <TableCell sx={{ fontWeight: 700 }}>Kode</TableCell>
+                <TableCell sx={{ fontWeight: 700, align: 'center' }}>Versi</TableCell>
+                <TableCell sx={{ fontWeight: 700, align: 'center' }}>Status</TableCell>
+                <TableCell sx={{ fontWeight: 700, align: 'center' }}>Pertanyaan</TableCell>
+                <TableCell sx={{ fontWeight: 700 }}>Terakhir Diubah</TableCell>
+                <TableCell sx={{ fontWeight: 700, align: 'right' }}>Aksi</TableCell>
+              </TableRow>
+            </TableHead>
+            <TableBody>
+              {templates.map((tpl) => {
+                const locked = isTemplateLocked(db, tpl);
+                return (
+                  <TableRow key={tpl.id} hover sx={{ cursor: 'pointer', transition: 'background-color 0.15s ease', '&:hover': { bgcolor: 'action.hover' } }} onClick={() => startView(tpl)}>
+                    <TableCell sx={{ fontWeight: 600 }}>{tpl.name}</TableCell>
+                    <TableCell sx={{ fontSize: 12.5 }}>{tpl.code}</TableCell>
+                    <TableCell align="center" sx={{ fontWeight: 600 }}>v{tpl.version}</TableCell>
+                    <TableCell align="center">
+                      <StatusChip kind="active" status={tpl.status} size="small" />
+                    </TableCell>
+                    <TableCell align="center">{tpl.questions?.length || 0}</TableCell>
+                    <TableCell sx={{ fontSize: 12.5 }}>{tpl.updatedAt || '-'}</TableCell>
+                    <TableCell align="right">
+                      <Stack direction="row" spacing={0.5} justifyContent="flex-end" alignItems="center">
+                        <Tooltip title="Detail">
+                          <IconButton size="small" onClick={(e) => { e.stopPropagation(); startView(tpl); }} sx={{ '&:hover': { color: 'primary.main' } }}>
+                            <VisibilityRoundedIcon fontSize="small" />
+                          </IconButton>
+                        </Tooltip>
+                        {isAdmin && (
+                          <>
+                            <Tooltip title="Ubah">
+                              <IconButton size="small" onClick={(e) => { e.stopPropagation(); startEdit(tpl); }} sx={{ '&:hover': { color: 'primary.main' } }}>
+                                <EditRoundedIcon fontSize="small" />
+                              </IconButton>
+                            </Tooltip>
+                            <Tooltip title={tpl.status === 'active' ? 'Sudah Aktif' : 'Set sebagai Aktif'}>
+                              <IconButton
+                                size="small"
+                                onClick={(e) => { e.stopPropagation(); handleSetActive(tpl.id); }}
+                                sx={{ color: tpl.status === 'active' ? 'success.main' : 'text.secondary', '&:hover': { color: tpl.status === 'active' ? 'success.dark' : 'primary.main' } }}
+                              >
+                                {tpl.status === 'active' ? <CheckCircleRoundedIcon fontSize="small" /> : <RadioButtonUncheckedRoundedIcon fontSize="small" />}
+                              </IconButton>
+                            </Tooltip>
+                            {!locked.locked ? (
+                              <Tooltip title="Hapus">
+                                <IconButton size="small" color="error" onClick={(e) => { e.stopPropagation(); handleDelete(tpl.id); }}>
+                                  <DeleteRoundedIcon fontSize="small" />
+                                </IconButton>
+                              </Tooltip>
+                            ) : (
+                              <IconButton size="small" color="error" disabled title="Tidak dapat dihapus (sudah digunakan)" sx={{ color: 'text.disabled' }}>
+                                <DeleteRoundedIcon fontSize="small" />
+                              </IconButton>
+                            )}
+                          </>
+                        )}
+                      </Stack>
+                    </TableCell>
+                  </TableRow>
+                );
+              })}
+            </TableBody>
+          </Table>
+        )}
       </DialogContent>
-
       <DialogActions sx={{ px: 3, py: 2, borderTop: '1px solid', borderColor: 'divider', justifyContent: 'flex-end', gap: 1.5 }}>
-        <Button onClick={onClose} variant="outlined" color="inherit">
-          Batal
-        </Button>
-        <Button
-          variant="contained"
-          color="primary"
-          onClick={handleSave}
-          sx={{ fontWeight: 700 }}
-        >
-          Simpan Perubahan Formulir
+        <Button onClick={onClose} variant="outlined" color="inherit" sx={{ borderRadius: 1 }}>
+          Tutup
         </Button>
       </DialogActions>
     </Dialog>
@@ -412,7 +602,7 @@ export default function AuditDesktop() {
             >
               Ekspor Excel
             </Button>
-            {isSupervisor && (
+            {canView && (
               <Button
                 variant="contained"
                 startIcon={<TuneRoundedIcon />}
@@ -520,8 +710,8 @@ export default function AuditDesktop() {
                         '&:hover': { bgcolor: 'action.hover' },
                       }}
                       onClick={() => setDetailId(a.id)}>
-                      <TableCell sx={{ fontFamily: 'monospace', fontSize: 13 }}>{a.no}</TableCell>
-                      <TableCell sx={{ fontFamily: 'monospace', fontSize: 13, whiteSpace: 'nowrap' }}>
+                      <TableCell sx={{ fontSize: 13 }}>{a.no}</TableCell>
+                      <TableCell sx={{ fontSize: 13, whiteSpace: 'nowrap' }}>
                         {a.date}{' '}
                         <Typography component="span" variant="caption" color="text.secondary" sx={{ fontWeight: 600 }}>
                           ({a.time || (a.createdAt ? a.createdAt.slice(11, 16) : '09:00')})
@@ -571,7 +761,7 @@ export default function AuditDesktop() {
       />
 
       {/* Modal Dynamic Form Builder */}
-      <AuditTemplateBuilderDialog
+      <AuditTemplateManager
         open={templateDialogOpen}
         onClose={() => setTemplateDialogOpen(false)}
       />

@@ -67,7 +67,7 @@ export default function Notifications() {
                 )}
               </Stack>
               <Typography variant="body2" color="text.secondary" sx={{ fontSize: 11.5 }}>{n.body}</Typography>
-              <Typography variant="caption" color="text.secondary" sx={{ fontFamily: 'monospace', fontSize: 9.5 }}>{n.createdAt}</Typography>
+              <Typography variant="caption" color="text.secondary" sx={{ fontSize: 9.5 }}>{n.createdAt}</Typography>
             </CardContent>
           </Card>
         );

@@ -158,10 +158,10 @@ export default function OrderDesktop() {
                   }}
                   onClick={() => setDetailId(o.id)}
                 >
-                  <TableCell sx={{ fontFamily: 'monospace', fontSize: 13, fontWeight: 700 }}>
+                  <TableCell sx={{ fontSize: 13, fontWeight: 700 }}>
                     {o.no}
                   </TableCell>
-                  <TableCell sx={{ fontFamily: 'monospace', fontSize: 13 }}>
+                  <TableCell sx={{ fontSize: 13 }}>
                     {o.date}
                   </TableCell>
                   <TableCell>

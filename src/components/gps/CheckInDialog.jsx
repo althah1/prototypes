@@ -186,7 +186,7 @@ export default function CheckInDialog({ open, onClose, outlet, task, onDone }) {
           <KV
             label="Koordinat Outlet"
             value={
-              <Typography sx={{ fontFamily: 'monospace', fontSize: 13 }}>
+              <Typography sx={{ fontSize: 13 }}>
                 {outlet.lat}, {outlet.lng}
               </Typography>
             }
@@ -259,7 +259,7 @@ export default function CheckInDialog({ open, onClose, outlet, task, onDone }) {
               <KV
                 label="Koordinat Anda"
                 value={
-                  <Typography sx={{ fontFamily: 'monospace', fontSize: 13 }}>
+                  <Typography sx={{ fontSize: 13 }}>
                     {result.pos.lat.toFixed(5)}, {result.pos.lng.toFixed(5)}
                   </Typography>
                 }

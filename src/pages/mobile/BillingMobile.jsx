@@ -240,7 +240,7 @@ export default function BillingMobile() {
                 </Avatar>
                 <Box sx={{ flex: 1, minWidth: 0 }}>
                   <Stack direction="row" justifyContent="space-between" alignItems="center" spacing={0.5}>
-                    <Typography fontFamily="monospace" fontWeight={800} fontSize={11} noWrap>
+                    <Typography fontWeight={800} fontSize={11} noWrap>
                       {inv.no}
                     </Typography>
                     <StatusChip kind="paid" status={chipStatus} />

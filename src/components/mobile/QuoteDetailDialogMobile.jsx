@@ -607,7 +607,7 @@ export default function QuoteDetailDialog({
                   variant="outlined"
                   color="primary"
                   label={quote.verCode || '-'}
-                  sx={{ fontFamily: 'monospace', height: 22 }}
+                  sx={{ height: 22 }}
                 />
               }
             />

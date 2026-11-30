@@ -14,7 +14,7 @@ const theme = createTheme({
   },
   shape: { borderRadius: 8 },
   typography: {
-    fontFamily: '"Plus Jakarta Sans", "Segoe UI", system-ui, -apple-system, sans-serif',
+    fontFamily: '"Plus Jakarta Sans", sans-serif',
     h5: { fontWeight: 800, letterSpacing: '-0.02em', lineHeight: 1.25 },
     h6: { fontWeight: 800, fontSize: '1.05rem', letterSpacing: '-0.01em', lineHeight: 1.3 },
     subtitle1: { fontWeight: 700, lineHeight: 1.35 },

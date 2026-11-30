@@ -175,10 +175,10 @@ export default function QuoteDesktop() {
                     }}
                     onClick={() => setDetailId(qt.id)}
                   >
-                    <TableCell sx={{ fontFamily: 'monospace', fontSize: 13, fontWeight: 700 }}>
+                    <TableCell sx={{ fontSize: 13, fontWeight: 700 }}>
                       {qt.no}
                     </TableCell>
-                    <TableCell sx={{ fontFamily: 'monospace', fontSize: 13 }}>
+                    <TableCell sx={{ fontSize: 13 }}>
                       {qt.date}
                     </TableCell>
                     <TableCell>
@@ -191,7 +191,7 @@ export default function QuoteDesktop() {
                         {outletName(qt.outletId)}
                       </Box>
                     </TableCell>
-                    <TableCell sx={{ fontFamily: 'monospace', fontSize: 13 }}>
+                    <TableCell sx={{ fontSize: 13 }}>
                       {qt.validUntil}
                     </TableCell>
                     <TableCell align="center" sx={{ whiteSpace: 'nowrap' }}>

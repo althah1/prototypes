@@ -112,7 +112,7 @@ export function buildQuoteHtml(quote, db, extraIntro = '') {
 <title>Quotation ${esc(quote.no)}</title>
 <style>
   *{box-sizing:border-box}
-  body{font-family:'Segoe UI',Arial,sans-serif;color:#0f172a;font-size:12.5px;margin:32px;max-width:780px}
+  body{font-family:'Plus Jakarta Sans',sans-serif;color:#0f172a;font-size:12.5px;margin:32px;max-width:780px}
   .intro{margin-bottom:16px;padding:12px 14px;background:#f8fafc;border-left:4px solid #2563eb;border-radius:4px;white-space:pre-line}
   .head{display:flex;justify-content:space-between;align-items:flex-start;border-bottom:3px solid #2563eb;padding-bottom:14px}
   .comp small{color:#64748b}
