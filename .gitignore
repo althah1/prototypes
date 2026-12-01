@@ -40,3 +40,8 @@ README.md
 eslint.config.js
 .github/
 web/
+
+# Dump / audit helper scripts (kept local only — not for repo)
+dump_script.sh
+dump_sisa.sh
+audit_*.txt

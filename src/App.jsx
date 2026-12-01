@@ -22,7 +22,6 @@ import BillingMobile from './pages/mobile/BillingMobile';
 import Profile from './pages/profile/Profile';
 import ProfileMobile from './pages/mobile/ProfileMobile';
 import EntityPage from './pages/master/EntityPage';
-import GudangDetail from './pages/master/GudangDetail';
 
 import TaskDesktop from './pages/tasks/TaskDesktop';
 import TaskMobile from './pages/tasks/TaskMobile';
@@ -71,7 +70,6 @@ export default function App() {
                   <Route path="master/sales" element={<EntityPage key="sales" slug="sales" />} />
                   <Route path="master/outlet" element={<EntityPage key="outlet" slug="outlet" />} />
                   <Route path="master/gudang" element={<EntityPage key="gudang" slug="gudang" />} />
-                  <Route path="master/gudang/:id" element={<GudangDetail />} />
                   <Route path="master/produk" element={<EntityPage key="produk" slug="produk" />} />
                   <Route path="master/supplier" element={<EntityPage key="supplier" slug="supplier" />} />
                   <Route path="master/prospek" element={<EntityPage key="prospek" slug="prospek" />} />
