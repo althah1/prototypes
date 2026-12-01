@@ -34,6 +34,7 @@ export default function Login() {
   const [showPass, setShowPass] = useState(false);
   const [errors, setErrors] = useState({});
   const [banner, setBanner] = useState('');
+  const [loading, setLoading] = useState(false);
 
   useEffect(() => {
     const reason = consumeLogoutReason();
@@ -41,21 +42,31 @@ export default function Login() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     setErrors({});
     setBanner('');
-    const res = login(email, password);
-    if (res.ok) {
-      navigate(homePath(res.user.role), { replace: true });
-      return;
-    }
-    if (res.locked || res.field === 'form') {
-      setBanner(res.message);
-      return;
-    }
-    if (res.field) {
-      setErrors({ [res.field]: res.message });
+    setLoading(true);
+
+    try {
+      const res = await login(email, password);
+      if (res.ok) {
+        navigate(homePath(res.user.role), { replace: true });
+        return;
+      }
+      if (res.blocked) {
+        setBanner(`Akun diblokir sementara. Silakan coba lagi dalam ${res.minutes || 15} menit.`);
+        return;
+      }
+      if (res.field && res.field !== 'form') {
+        setErrors({ [res.field]: res.message });
+        return;
+      }
+      if (res.message) {
+        setBanner(res.message);
+      }
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -77,6 +88,7 @@ export default function Login() {
             helperText={errors.email || undefined}
             placeholder="nama@sfa.co.id"
             autoComplete="email"
+            disabled={loading}
           />
 
           <TextField
@@ -87,6 +99,7 @@ export default function Login() {
             error={!!errors.password}
             helperText={errors.password || undefined}
             autoComplete="current-password"
+            disabled={loading}
             InputProps={{
               endAdornment: (
                 <InputAdornment position="end">
@@ -104,8 +117,16 @@ export default function Login() {
             </Link>
           </Box>
 
-          <Button type="submit" variant="contained" size="large" startIcon={<LoginRoundedIcon />} fullWidth sx={{ py: 1 }}>
-            Masuk
+          <Button
+            type="submit"
+            variant="contained"
+            size="large"
+            startIcon={<LoginRoundedIcon />}
+            fullWidth
+            disabled={loading}
+            sx={{ py: 1 }}
+          >
+            {loading ? 'Memproses...' : 'Masuk'}
           </Button>
 
           <Divider sx={{ my: 0.5 }}>
@@ -121,6 +142,7 @@ export default function Login() {
                 variant="outlined"
                 color="inherit"
                 size="small"
+                disabled={loading}
                 onClick={() => {
                   setEmail(acc.email);
                   setPassword(acc.pass);
