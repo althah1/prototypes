@@ -1,4 +1,3 @@
-cat << 'EOF' > src/store/AuthContext.jsx
 import { createContext, useContext, useState } from 'react';
 import { useDb } from './DbContext';
 import { nowStamp, todayISO } from '../utils/helpers';
