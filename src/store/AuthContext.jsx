@@ -56,9 +56,39 @@ export function AuthProvider({ children }) {
       setUser(loggedUser);
       return { ok: true, user: loggedUser };
     } catch (err) {
+      /* Fallback ke data seed lokal bila backend Laravel tidak tersedia (network down) */
+      if (!err?.status) {
+        const u = (db.users || []).find(
+          (x) => x.email.toLowerCase() === email.toLowerCase() && x.password === password
+        );
+        if (u) {
+          if (u.status !== 'active') {
+            return { message: 'Akun Anda tidak aktif. Hubungi Administrator.' };
+          }
+          const loggedUser = { ...u, loginAt: nowStamp() };
+          lsWrite(SESSION_KEY, { userId: loggedUser.id, user: loggedUser, at: loggedUser.loginAt });
+          setUser(loggedUser);
+          return { ok: true, user: loggedUser, offline: true };
+        }
+        return { message: 'Email atau kata sandi salah. Coba gunakan akun demo yang tersedia.' };
+      }
       if (err?.blocked) return { blocked: true, minutes: err.minutes || 15 };
       return { message: err?.message || 'Gagal terhubung ke server autentikasi.' };
     }
+  };
+
+  const changePassword = (curPass, newPass) => {
+    if (!user) return { error: 'Sesi tidak ditemukan. Silakan login ulang.' };
+    const v = passwordPolicy(newPass);
+    if (v) return { error: v };
+    const u = (db.users || []).find((x) => x.id === user.id);
+    if (!u) return { error: 'Pengguna tidak ditemukan.' };
+    if (u.password !== curPass) return { error: 'Kata sandi saat ini tidak sesuai.' };
+    update('users', u.id, { password: newPass });
+    const loggedUser = { ...u, password: newPass, loginAt: user.loginAt };
+    lsWrite(SESSION_KEY, { userId: loggedUser.id, user: loggedUser, at: loggedUser.loginAt });
+    setUser(loggedUser);
+    return { ok: true };
   };
 
   const logout = (reason) => {
@@ -124,7 +154,7 @@ export function AuthProvider({ children }) {
   const homePath = (role) => (role === 'sales' ? '/app' : role === 'finance' ? '/dashboard/billing' : '/dashboard');
 
   return (
-    <AuthContext.Provider value={{ user, login, logout, requestOtp, verifyOtp, resetPassword, homePath, consumeLogoutReason }}>
+    <AuthContext.Provider value={{ user, login, logout, requestOtp, verifyOtp, resetPassword, changePassword, homePath, consumeLogoutReason }}>
       {children}
     </AuthContext.Provider>
   );

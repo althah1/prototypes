@@ -85,7 +85,7 @@ export default function Profile() {
   ];
 
   return (
-    <Box sx={{ width: '100%', maxWidth: { xs: 440, md: 1040 }, mx: 'auto' }}>
+    <Box sx={{ width: '100%', maxWidth: 1040, mx: 0, marginLeft: 0 }}>
       <PageHeader
         title="Profil Pengguna"
         subtitle="Informasi akun aktif dan pengaturan keamanan kata sandi."

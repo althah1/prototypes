@@ -70,6 +70,20 @@ export default function Login() {
     }
   };
 
+  const handleDemoLogin = async (acc) => {
+    setEmail(acc.email);
+    setPassword(acc.pass);
+    setErrors({});
+    setBanner('');
+    const res = await login(acc.email, acc.pass);
+    if (res.ok) {
+      navigate(homePath(res.user.role), { replace: true });
+      return;
+    }
+    if (res.message) setBanner(res.message);
+    if (res.field) setErrors({ [res.field]: res.message });
+  };
+
   return (
     <AuthLayout
       title="Masuk ke Akun SFA"
@@ -143,12 +157,7 @@ export default function Login() {
                 color="inherit"
                 size="small"
                 disabled={loading}
-                onClick={() => {
-                  setEmail(acc.email);
-                  setPassword(acc.pass);
-                  setErrors({});
-                  setBanner('');
-                }}
+                onClick={() => handleDemoLogin(acc)}
                 sx={{ borderRadius: 1, py: 0.75, fontWeight: 600, fontSize: '0.8rem' }}
               >
                 {acc.label}
