@@ -1,11 +1,10 @@
-import { createContext, useContext, useEffect, useRef, useState } from 'react';
+import { createContext, useContext, useRef, useState } from 'react';
 import { seed } from '../data/seed';
 import { nowStamp, todayISO } from '../utils/helpers';
 import { buildGudangDetails } from '../utils/gudangUtils';
-import { apiRequest } from '../utils/api';
 
 const STORAGE_KEY = 'sfa_react_db_v3';
-const SEED_SCHEMA_REV = 'v3_8_mysql_api_full';
+const SEED_SCHEMA_REV = 'v3_8_local_prototype';
 const DbContext = createContext(null);
 
 const TABLE_ALIASES = {
@@ -35,7 +34,6 @@ function normalizeAllTables(db) {
     }));
   }
 
-  // Sinkronisasi tabel tugas & tugas_sales
   const rawTugas = Array.isArray(db.tugas) && db.tugas.length
     ? db.tugas
     : Array.isArray(db.tugas_sales) ? db.tugas_sales : [];
@@ -50,7 +48,6 @@ function normalizeAllTables(db) {
   db.tugas = syncedTugas;
   db.tugas_sales = syncedTugas;
 
-  // Sinkronisasi supervisor & supervisors
   const rawSupervisors = Array.isArray(db.supervisors) && db.supervisors.length
     ? db.supervisors
     : Array.isArray(db.supervisor) ? db.supervisor : [];
@@ -147,7 +144,6 @@ function loadInitial() {
 
 export function DataProvider({ children }) {
   const [data, setData] = useState(loadInitial);
-  const [isSynced, setIsSynced] = useState(false);
   const dataRef = useRef(data);
   dataRef.current = data;
 
@@ -157,22 +153,6 @@ export function DataProvider({ children }) {
     dataRef.current = next;
     setData(next);
   };
-
-  // Tarik data terbaru dari MySQL (Laravel API) saat pertama kali app dibuka
-  useEffect(() => {
-    let active = true;
-    apiRequest('/bootstrap')
-      .then((remoteTables) => {
-        if (!active || !remoteTables) return;
-        const merged = { ...dataRef.current, ...remoteTables };
-        persist(merged);
-        setIsSynced(true);
-      })
-      .catch((err) => {
-        console.warn('[SFA API] Gagal terhubung ke Laravel, memakai cache lokal:', err);
-      });
-    return () => { active = false; };
-  }, []);
 
   const mutate = (fn) => {
     const draft = structuredClone(dataRef.current);
@@ -184,41 +164,22 @@ export function DataProvider({ children }) {
   const insert = (table, row) => {
     const targetTable = table === 'tugas_sales' ? 'tugas' : table;
 
-    const created = mutate((db) => {
+    return mutate((db) => {
       if (!db[targetTable]) db[targetTable] = [];
-      const tempId = db[targetTable].reduce((m, r) => Math.max(m, r.id || 0), 0) + 1;
-      const item = { created_at: nowStamp(), ...row, id: tempId };
+      const nextId = db[targetTable].reduce((m, r) => Math.max(m, r.id || 0), 0) + 1;
+      const item = { created_at: nowStamp(), ...row, id: nextId };
       db[targetTable].push(item);
 
       const alias = TABLE_ALIASES[targetTable];
       if (alias) db[alias] = [...db[targetTable]];
       return item;
     });
-
-    // Simpan ke MySQL di latar belakang & perbarui ID asli dari AUTO_INCREMENT
-    apiRequest(`/tables/${targetTable}`, {
-      method: 'POST',
-      body: JSON.stringify(created),
-    })
-      .then((saved) => {
-        if (saved?.id && saved.id !== created.id) {
-          mutate((db) => {
-            const idx = (db[targetTable] || []).findIndex((r) => r.id === created.id);
-            if (idx !== -1) db[targetTable][idx] = { ...db[targetTable][idx], ...saved };
-            const alias = TABLE_ALIASES[targetTable];
-            if (alias) db[alias] = [...db[targetTable]];
-          });
-        }
-      })
-      .catch((err) => console.error(`[SFA API] Gagal INSERT ke ${targetTable}:`, err));
-
-    return created;
   };
 
   const update = (table, id, patch) => {
     const targetTable = table === 'tugas_sales' ? 'tugas' : table;
 
-    const updated = mutate((db) => {
+    return mutate((db) => {
       const row = (db[targetTable] || []).find((r) => r.id === id);
       if (row) {
         Object.assign(row, patch, { updated_at: nowStamp() });
@@ -227,30 +188,17 @@ export function DataProvider({ children }) {
       }
       return row ? { ...row } : null;
     });
-
-    apiRequest(`/tables/${targetTable}/${id}`, {
-      method: 'PUT',
-      body: JSON.stringify(patch),
-    }).catch((err) => console.error(`[SFA API] Gagal UPDATE ${table}#${id}:`, err));
-
-    return updated;
   };
 
   const remove = (table, id) => {
     const targetTable = table === 'tugas_sales' ? 'tugas' : table;
 
-    mutate((db) => {
+    return mutate((db) => {
       db[targetTable] = (db[targetTable] || []).filter((r) => r.id !== id);
       const alias = TABLE_ALIASES[targetTable];
       if (alias) db[alias] = [...db[targetTable]];
       return true;
     });
-
-    apiRequest(`/tables/${targetTable}/${id}`, {
-      method: 'DELETE',
-    }).catch((err) => console.error(`[SFA API] Gagal DELETE ${table}#${id}:`, err));
-
-    return true;
   };
 
   const nextNo = (prefix, table, salesId = null) => {
@@ -266,7 +214,7 @@ export function DataProvider({ children }) {
   const reset = () => persist(normalizeAllTables(seed()));
 
   return (
-    <DbContext.Provider value={{ db: data, isSynced, insert, update, remove, reset, nextNo, mutate, dataRef }}>
+    <DbContext.Provider value={{ db: data, insert, update, remove, reset, nextNo, mutate, dataRef }}>
       {children}
     </DbContext.Provider>
   );
