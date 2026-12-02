@@ -39,7 +39,6 @@ export function AuthProvider({ children }) {
     if (!EMAIL_RE.test(email)) return { field: 'email', message: 'Format email tidak valid.' };
     if (!password) return { field: 'password', message: 'Kolom ini wajib diisi.' };
 
-<<<<<<< HEAD
     try {
       const res = await apiRequest('/login', {
         method: 'POST',
@@ -69,32 +68,6 @@ export function AuthProvider({ children }) {
       }
       if (err?.blocked) return { blocked: true, minutes: err.minutes || 15 };
       return { message: err?.message || 'Gagal terhubung ke server autentikasi.' };
-=======
-    const key = email.toLowerCase();
-    const att = lsRead(ATTEMPTS_KEY, {});
-    if (att[key]?.until && Date.now() < att[key].until) {
-      return { blocked: true, minutes: Math.ceil((att[key].until - Date.now()) / 60000) };
->>>>>>> ed5c1f8bb8891bc3ee6b62eb34e91e84ffe1f743
-    }
-
-    const u = db.users.find((x) => x.email.toLowerCase() === key);
-    if (!u || u.password !== password) {
-      const rec = att[key] || { count: 0 };
-      rec.count += 1;
-      if (rec.count >= 5) { rec.until = Date.now() + 15 * 60 * 1000; rec.count = 0; } // BR-A02
-      att[key] = rec;
-      lsWrite(ATTEMPTS_KEY, att);
-      return rec.until
-        ? { blocked: true, minutes: 15 }
-        : { message: 'Email atau kata sandi yang Anda masukkan salah.' };
-    }
-    if (u.status !== 'active') return { message: 'Akun Anda terblokir / non-aktif. Hubungi Administrator.' };
-
-    delete att[key];
-    lsWrite(ATTEMPTS_KEY, att);
-    lsWrite(SESSION_KEY, { userId: u.id, at: nowStamp() });
-    setUser({ ...u, loginAt: nowStamp() });
-    return { ok: true, user: u };
   };
 
   const changePassword = (curPass, newPass) => {
