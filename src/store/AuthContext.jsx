@@ -1,7 +1,6 @@
 import { createContext, useContext, useState } from 'react';
 import { useDb } from './DbContext';
 import { nowStamp, todayISO } from '../utils/helpers';
-import { apiRequest } from '../utils/api';
 
 const SESSION_KEY = 'sfa_react_session';
 const OTP_KEY = 'sfa_react_otp';
@@ -35,34 +34,30 @@ export function AuthProvider({ children }) {
   const [user, setUser] = useState(() => {
     const s = lsRead(SESSION_KEY, null);
     if (!s) return null;
-    if (s.user) return { ...s.user, loginAt: s.at };
     const u = (db.users || []).find((x) => x.id === s.userId);
     return u && u.status === 'active' ? { ...u, loginAt: s.at } : null;
   });
 
-  const login = async (email, password) => {
+  const login = (email, password) => {
     email = (email || '').trim();
     if (!EMAIL_RE.test(email)) return { field: 'email', message: 'Format email tidak valid.' };
     if (!password) return { field: 'password', message: 'Kolom ini wajib diisi.' };
 
-    try {
-      const res = await apiRequest('/login', {
-        method: 'POST',
-        body: JSON.stringify({ email, password }),
-      });
-
-      const loggedUser = { ...res.user, loginAt: nowStamp() };
-      lsWrite(SESSION_KEY, { userId: loggedUser.id, user: loggedUser, at: loggedUser.loginAt });
-      setUser(loggedUser);
-      return { ok: true, user: loggedUser };
-    } catch (err) {
-      if (err?.blocked) return { blocked: true, minutes: err.minutes || 15 };
-      return { message: err?.message || 'Gagal terhubung ke server autentikasi.' };
+    const u = (db.users || []).find((x) => x.email.toLowerCase() === email.toLowerCase());
+    if (!u || u.password !== password) {
+      return { message: 'Email atau kata sandi yang Anda masukkan salah.' };
     }
+    if (u.status !== 'active') {
+      return { message: 'Akun Anda tidak aktif. Silakan hubungi Administrator.' };
+    }
+
+    const loggedUser = { ...u, loginAt: nowStamp() };
+    lsWrite(SESSION_KEY, { userId: loggedUser.id, at: loggedUser.loginAt });
+    setUser(loggedUser);
+    return { ok: true, user: loggedUser };
   };
 
   const logout = (reason) => {
-    apiRequest('/logout', { method: 'POST' }).catch(() => {});
     localStorage.removeItem(SESSION_KEY);
     if (reason) sessionStorage.setItem(LOGOUT_REASON_KEY, reason);
     setUser(null);
