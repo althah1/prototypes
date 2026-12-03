@@ -678,7 +678,7 @@ export default function AuditDesktop() {
           <Table size="small">
             <TableHead>
               <TableRow>
-                <TableCell sx={{ fontWeight: 700, width: 70, textAlign: 'center' }}>No Audit</TableCell>
+                <TableCell sx={{ fontWeight: 700, width: 70, textAlign: 'left' }}>No Audit</TableCell>
                 <TableCell sx={{ fontWeight: 700 }}>Tanggal &amp; Waktu</TableCell>
                 <TableCell sx={{ fontWeight: 700 }}>Sales</TableCell>
                 <TableCell sx={{ fontWeight: 700 }}>Outlet</TableCell>
@@ -710,7 +710,7 @@ export default function AuditDesktop() {
                         '&:hover': { bgcolor: 'action.hover' },
                       }}
                       onClick={() => setDetailId(a.id)}>
-                      <TableCell sx={{ fontSize: 13 }}>{a.no}</TableCell>
+                      <TableCell sx={{ fontSize: 13, whiteSpace: 'nowrap', textAlign: 'left' }}>{a.no}</TableCell>
                       <TableCell sx={{ fontSize: 13, whiteSpace: 'nowrap' }}>
                         {a.date}{' '}
                         <Typography component="span" variant="caption" color="text.secondary" sx={{ fontWeight: 600 }}>
