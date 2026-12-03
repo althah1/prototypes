@@ -4,7 +4,7 @@ import { nowStamp, todayISO } from '../utils/helpers';
 import { buildGudangDetails } from '../utils/gudangUtils';
 
 const STORAGE_KEY = 'sfa_react_db_v3';
-const SEED_SCHEMA_REV = 'v3_9_local_prototype';
+const SEED_SCHEMA_REV = 'v4_0_hashed_passwords';
 const DbContext = createContext(null);
 
 const TABLE_ALIASES = {
@@ -118,6 +118,15 @@ function normalizeAllTables(db) {
 
   if (!Array.isArray(db.gudangDetails)) {
     db.gudangDetails = buildGudangDetails(db);
+  }
+
+  if (!Array.isArray(db.taskTypes)) {
+    db.taskTypes = [
+      { id: 1, name: 'Penjualan / Entry Order', type: 'order',   desc: 'Pencatatan pesanan produk dan restock toko',      estMinutes: 20, status: 'active' },
+      { id: 2, name: 'Audit Fisik & Stok Toko', type: 'audit',   desc: 'Verifikasi kondisi toko fisik dan stok fisik',    estMinutes: 25, status: 'active' },
+      { id: 3, name: 'Dokumentasi Foto Display',type: 'display', desc: 'Pemotretan pajangan produk & materi promosi POSM',estMinutes: 10, status: 'active' },
+      { id: 4, name: 'Penagihan Piutang Toko',  type: 'billing', desc: 'Penagihan invoice tempo & tanda terima pembayaran', estMinutes: 15, status: 'active' },
+    ];
   }
 
   db._schemaRev = SEED_SCHEMA_REV;

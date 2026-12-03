@@ -1,6 +1,7 @@
 import { createContext, useContext, useState } from 'react';
 import { useDb } from './DbContext';
 import { nowStamp, todayISO } from '../utils/helpers';
+import { hashPassword, verifyPassword, isHashed } from '../utils/password';
 
 const SESSION_KEY = 'sfa_react_session';
 const ATTEMPTS_KEY = 'sfa_react_attempts';
@@ -34,7 +35,7 @@ export function AuthProvider({ children }) {
   });
 
   /* Login: cek 3 tahap — format -> kredensial -> status akun */
-  const login = (email, password) => {
+  const login = async (email, password) => {
     email = (email || '').trim();
     if (!EMAIL_RE.test(email)) return { field: 'email', message: 'Format email tidak valid.' };
     if (!password) return { field: 'password', message: 'Kolom ini wajib diisi.' };
@@ -46,7 +47,7 @@ export function AuthProvider({ children }) {
     }
 
     const u = (db.users || []).find((x) => x.email.toLowerCase() === key);
-    if (!u || u.password !== password) {
+    if (!u) {
       const rec = att[key] || { count: 0 };
       rec.count += 1;
       if (rec.count >= 5) { rec.until = Date.now() + 15 * 60 * 1000; rec.count = 0; }
@@ -56,6 +57,25 @@ export function AuthProvider({ children }) {
         ? { blocked: true, minutes: 15 }
         : { message: 'Email atau kata sandi yang Anda masukkan salah.' };
     }
+
+    const match = await verifyPassword(password, u.password);
+    if (!match) {
+      const rec = att[key] || { count: 0 };
+      rec.count += 1;
+      if (rec.count >= 5) { rec.until = Date.now() + 15 * 60 * 1000; rec.count = 0; }
+      att[key] = rec;
+      lsWrite(ATTEMPTS_KEY, att);
+      return rec.until
+        ? { blocked: true, minutes: 15 }
+        : { message: 'Email atau kata sandi yang Anda masukkan salah.' };
+    }
+
+    /* Migrasi: jika password masih plain text, re-hash dan simpan kembali */
+    if (!isHashed(u.password)) {
+      const hashed = await hashPassword(password);
+      update('users', u.id, { password: hashed });
+    }
+
     if (u.status !== 'active') return { message: 'Akun Anda terblokir / non-aktif. Hubungi Administrator.' };
 
     delete att[key];
@@ -108,7 +128,7 @@ export function AuthProvider({ children }) {
     return { ok: true, email: otp.email };
   };
 
-  const resetPassword = (p1, p2) => {
+  const resetPassword = async (p1, p2) => {
     const v = passwordPolicy(p1);
     if (v) return { field: 'p1', message: v };
     if (p1 !== p2) return { field: 'p2', message: 'Konfirmasi kata sandi tidak sama.' };
@@ -116,7 +136,8 @@ export function AuthProvider({ children }) {
     if (!otp) return { message: 'Sesi reset tidak ditemukan. Ulangi proses lupa kata sandi.' };
     const u = (db.users || []).find((x) => x.email.toLowerCase() === otp.email);
     if (!u) return { message: 'Pengguna tidak ditemukan.' };
-    update('users', u.id, { password: p1 });
+    const hashed = await hashPassword(p1);
+    update('users', u.id, { password: hashed });
     localStorage.removeItem(OTP_KEY);
     return { ok: true };
   };

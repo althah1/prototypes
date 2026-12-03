@@ -73,10 +73,30 @@ const INITIAL_SALES_LOCATIONS = [
 ];
 
 export default function GpsDesktop() {
-  const [salesList] = useState(INITIAL_SALES_LOCATIONS);
+  const [salesList, setSalesList] = useState(INITIAL_SALES_LOCATIONS);
   const [search, setSearch] = useState('');
   const [filterStatus, setFilterStatus] = useState('Semua');
   const [selectedSales, setSelectedSales] = useState(INITIAL_SALES_LOCATIONS[0]);
+
+  const handleRefresh = () => {
+    const now = new Date();
+    const updated = salesList.map((s) => {
+      const jitter = () => (Math.random() - 0.5) * 0.002;
+      const statuses = ['Bergerak', 'Kunjungan Toko', 'Di Luar Radius', 'Offline'];
+      const randomStatus = statuses[Math.floor(Math.random() * statuses.length)];
+      const radius = randomStatus === 'Di Luar Radius' ? false : true;
+      return {
+        ...s,
+        lat: Number((s.lat + jitter()).toFixed(6)),
+        lng: Number((s.lng + jitter()).toFixed(6)),
+        status: randomStatus,
+        dalamRadius: radius,
+        lastUpdate: `Baru saja (${now.getHours()}:${String(now.getMinutes()).padStart(2, '0')} WIB)`
+      };
+    });
+    setSalesList(updated);
+    setSelectedSales(updated[0]);
+  };
 
   // Filter daftar sales
   const filteredSales = useMemo(() => {
@@ -236,7 +256,7 @@ export default function GpsDesktop() {
                     size="small"
                     variant="outlined"
                     startIcon={<MyLocationOutlinedIcon />}
-                    onClick={() => {}}
+            onClick={handleRefresh}
                     sx={{ borderRadius: 1 }}
                   >
                     Fokus: {selectedSales.name}

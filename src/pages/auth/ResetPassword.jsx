@@ -34,7 +34,7 @@ export default function ResetPassword() {
       setError('Konfirmasi kata sandi tidak cocok.');
       return;
     }
-    const res = resetPassword(password);
+    const res = resetPassword(password, confirm);
     if (res.error) {
       setError(res.error);
       return;

@@ -149,6 +149,10 @@ export default function Billing() {
   const paginated = filtered.slice().reverse().slice(curPage * rowsPerPage, curPage * rowsPerPage + rowsPerPage);
 
   const submitPay = () => {
+    if (payInvoice?.status === 'lunas') {
+      setErr('Invoice sudah lunas, tidak dapat mencatat pembayaran tambahan.');
+      return;
+    }
     const amt = Number(amount);
     if (!amt || amt <= 0) { setErr('Nominal diterima wajib diisi.'); return; }
     if (amt > sisaBayar) { setErr(`Nominal pembayaran melebihi sisa tagihan (${formatRupiah(sisaBayar)}).`); return; }

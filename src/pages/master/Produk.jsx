@@ -71,6 +71,13 @@ export default function Produk() {
   const [detailRow, setDetailRow] = useState(null);
   const [confirmDelete, setConfirmDelete] = useState(null);
 
+  const handleCloseDialog = () => {
+    if (saving) return;
+    handleCloseForm();
+    resetCreateState();
+    setFormOpen(false);
+  };
+
   const initRef = useRef(false);
   useEffect(() => {
     if (initRef.current) return;
@@ -699,7 +706,7 @@ export default function Produk() {
       {/* Modal Form Tambah / Ubah Produk */}
       <Dialog
         open={formOpen}
-        onClose={handleUserDismiss}
+        onClose={handleCloseDialog}
         TransitionProps={{ onExited: handleFormExited }}
         maxWidth="md"
         fullWidth
@@ -860,7 +867,7 @@ export default function Produk() {
           </Stack>
         </DialogContent>
         <DialogActions sx={{ p: { xs: 2, sm: 2.5 }, justifyContent: 'flex-end', gap: 1.25 }}>
-          <Button onClick={handleUserDismiss} disabled={saving} variant="outlined" color="inherit" sx={{ borderRadius: 1, fontWeight: 600 }}>
+          <Button onClick={handleCloseDialog} disabled={saving} variant="outlined" color="inherit" sx={{ borderRadius: 1, fontWeight: 600 }}>
             Batal
           </Button>
           {!editing && (

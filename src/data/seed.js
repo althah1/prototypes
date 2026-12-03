@@ -1,4 +1,7 @@
 import { todayISO, addDays, nowStamp, TAX_RATE } from '../utils/helpers';
+import bcrypt from 'bcryptjs';
+
+const hash = (p) => bcrypt.hashSync(p, 10);
 
 export function seed() {
   const t = todayISO();
@@ -17,20 +20,20 @@ export function seed() {
        1. PENGGUNA SISTEM (RBAC: Admin, Supervisor, Sales, Finance)
        ============================================================ */
     users: [
-      { id: 1, name: 'Raka Pratama (Admin)',   email: 'admin@sfa.co.id',      password: 'Admin123',   role: 'admin',      phone: '081200000001', status: 'active' },
-      { id: 2, name: 'Budi Santoso (SPV 1)',  email: 'supervisor@sfa.co.id', password: 'Super123',   role: 'supervisor', phone: '081200000002', status: 'active' },
-      { id: 3, name: 'Andi Wijaya',            email: 'sales1@sfa.co.id',     password: 'Sales123',   role: 'sales',      phone: '081200000003', status: 'active', salesId: 1 },
-      { id: 14, name: 'Sales Umum',            email: 'sales@sfa.co.id',      password: 'Sales123',   role: 'sales',      phone: '081200000014', status: 'active', salesId: 1 },
-      { id: 4, name: 'Cindy Claudia (Finance)',email: 'finance@sfa.co.id',    password: 'Finance123', role: 'finance',    phone: '081200000004', status: 'active' },
-      { id: 5, name: 'Sari Wulandari (SPV 2)', email: 'sari.spv@sfa.co.id',   password: 'Super123',   role: 'supervisor', phone: '081200000005', status: 'active' },
-      { id: 6, name: 'Rina Kusuma',            email: 'sales2@sfa.co.id',     password: 'Sales123',   role: 'sales',      phone: '081200000006', status: 'active', salesId: 2 },
-      { id: 7, name: 'Dimas Prakoso',          email: 'sales3@sfa.co.id',     password: 'Sales123',   role: 'sales',      phone: '081200000007', status: 'active', salesId: 3 },
-      { id: 8, name: 'Eko Prasetyo',           email: 'sales4@sfa.co.id',     password: 'Sales123',   role: 'sales',      phone: '081200000008', status: 'active', salesId: 4 },
-      { id: 9, name: 'Maya Sari Dewi',         email: 'sales5@sfa.co.id',     password: 'Sales123',   role: 'sales',      phone: '081200000009', status: 'active', salesId: 5 },
-      { id: 10, name: 'Fajar Hidayat',         email: 'sales6@sfa.co.id',     password: 'Sales123',   role: 'sales',      phone: '081200000010', status: 'active', salesId: 6 },
-      { id: 11, name: 'Linda Kurniawan',       email: 'sales7@sfa.co.id',     password: 'Sales123',   role: 'sales',      phone: '081200000011', status: 'active', salesId: 7 },
-      { id: 12, name: 'Hendra Setiawan',       email: 'finance2@sfa.co.id',   password: 'Finance123', role: 'finance',    phone: '081200000012', status: 'active' },
-      { id: 13, name: 'Aulia Rahma',           email: 'spv3@sfa.co.id',       password: 'Super123',   role: 'supervisor', phone: '081200000013', status: 'active' },
+      { id: 1, name: 'Raka Pratama (Admin)',   email: 'admin@sfa.co.id',      password: hash('Admin123'),   role: 'admin',      phone: '081200000001', status: 'active' },
+      { id: 2, name: 'Budi Santoso (SPV 1)',  email: 'supervisor@sfa.co.id', password: hash('Super123'),   role: 'supervisor', phone: '081200000002', status: 'active' },
+      { id: 3, name: 'Andi Wijaya',            email: 'sales1@sfa.co.id',     password: hash('Sales123'),   role: 'sales',      phone: '081200000003', status: 'active', salesId: 1 },
+      { id: 14, name: 'Sales Umum',            email: 'sales@sfa.co.id',      password: hash('Sales123'),   role: 'sales',      phone: '081200000014', status: 'active', salesId: 1 },
+      { id: 4, name: 'Cindy Claudia (Finance)',email: 'finance@sfa.co.id',    password: hash('Finance123'), role: 'finance',    phone: '081200000004', status: 'active' },
+      { id: 5, name: 'Sari Wulandari (SPV 2)', email: 'sari.spv@sfa.co.id',   password: hash('Super123'),   role: 'supervisor', phone: '081200000005', status: 'active' },
+      { id: 6, name: 'Rina Kusuma',            email: 'sales2@sfa.co.id',     password: hash('Sales123'),   role: 'sales',      phone: '081200000006', status: 'active', salesId: 2 },
+      { id: 7, name: 'Dimas Prakoso',          email: 'sales3@sfa.co.id',     password: hash('Sales123'),   role: 'sales',      phone: '081200000007', status: 'active', salesId: 3 },
+      { id: 8, name: 'Eko Prasetyo',           email: 'sales4@sfa.co.id',     password: hash('Sales123'),   role: 'sales',      phone: '081200000008', status: 'active', salesId: 4 },
+      { id: 9, name: 'Maya Sari Dewi',         email: 'sales5@sfa.co.id',     password: hash('Sales123'),   role: 'sales',      phone: '081200000009', status: 'active', salesId: 5 },
+      { id: 10, name: 'Fajar Hidayat',         email: 'sales6@sfa.co.id',     password: hash('Sales123'),   role: 'sales',      phone: '081200000010', status: 'active', salesId: 6 },
+      { id: 11, name: 'Linda Kurniawan',       email: 'sales7@sfa.co.id',     password: hash('Sales123'),   role: 'sales',      phone: '081200000011', status: 'active', salesId: 7 },
+      { id: 12, name: 'Hendra Setiawan',       email: 'finance2@sfa.co.id',   password: hash('Finance123'), role: 'finance',    phone: '081200000012', status: 'active' },
+      { id: 13, name: 'Aulia Rahma',           email: 'spv3@sfa.co.id',       password: hash('Super123'),   role: 'supervisor', phone: '081200000013', status: 'active' },
     ],
 
     /* ============================================================
