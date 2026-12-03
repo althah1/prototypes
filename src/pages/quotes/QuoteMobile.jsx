@@ -156,7 +156,6 @@ export default function QuoteMobile() {
   const { toast } = useToast();
   const location = useLocation();
   const today = todayISO();
-  const maxAllowedDate = addDays(today, 30);
 
   const fromOrd =
     location.state?.fromOrder != null
@@ -285,13 +284,6 @@ export default function QuoteMobile() {
     .slice()
     .reverse();
   const quoteList = filter === 'all' ? myQuotes : myQuotes.filter((q) => q.status === filter);
-
-  const validUntilError = (() => {
-    if (!validUntil) return 'Tanggal masa berlaku penawaran wajib diisi.';
-    if (validUntil < today) return 'Tanggal masa berlaku tidak boleh kurang dari hari ini.';
-    if (validUntil > maxAllowedDate) return 'Masa berlaku maksimal 30 hari ke depan dari hari ini.';
-    return '';
-  })();
 
   const findDraftItem = (pid) => (draft?.items || []).find((i) => i.productId === pid) || null;
 
@@ -453,7 +445,7 @@ export default function QuoteMobile() {
   const genVerCode = () => Math.random().toString(36).slice(2, 8).toUpperCase();
 
   const submitQuote = () => {
-    if (submitting || !draft?.items.length || draftSummary.hasError || Boolean(validUntilError)) return;
+    if (submitting || !draft?.items.length || draftSummary.hasError ) return;
     if (metode === 'transfer' && !bankId) {
       toast('Pilih rekening bank tujuan untuk pembayaran transfer.', 'warning');
       return;
@@ -809,23 +801,23 @@ export default function QuoteMobile() {
                   >
                     <StorefrontRoundedIcon fontSize="small" />
                   </Avatar>
-                  <Box sx={{ minWidth: 0, flex: 1 }}>
-                    <Typography fontWeight={700} fontSize={12} noWrap>
-                      {o.name}
-                    </Typography>
-                    <Typography variant="caption" color="text.secondary" noWrap display="block" sx={{ fontSize: 9.5 }}>
-                      {o.address}
-                    </Typography>
-                    {!ckOutlets.has(o.id) && (
-                      <Chip
-                        size="small"
-                        color="warning"
-                        variant="outlined"
-                        label="Belum Check-In"
-                        sx={{ mt: 0.3, height: 18, fontSize: '0.625rem', fontWeight: 700 }}
-                      />
-                    )}
-                  </Box>
+              <Box sx={{ minWidth: 0 }}>
+                <Typography fontWeight={700} fontSize={12} noWrap>
+                  {o.name}
+                </Typography>
+                <Typography variant="caption" color="text.secondary" noWrap display="block" sx={{ fontSize: 9.5 }}>
+                  {o.address}
+                </Typography>
+                {!ckOutlets.has(o.id) && (
+                  <Chip
+                    size="small"
+                    color="warning"
+                    variant="outlined"
+                    label="Belum Check-In"
+                    sx={{ flexShrink: 0, mt: 0.3, fontSize: '0.65rem', borderRadius: 1 }}
+                  />
+                )}
+              </Box>
                 </CardContent>
               </Card>
             ))
@@ -1370,15 +1362,6 @@ export default function QuoteMobile() {
                 </TextField>
               )}
 
-              <TextField
-                select
-                label="Masa Berlaku Penawaran *"
-                value={validUntil}
-                onChange={(e) => setValidUntil(e.target.value)}
-                type="date"
-                size="small"
-                inputProps={{ min: today }}
-              />
             </Stack>
           </CardContent>
         </Card>
@@ -1403,7 +1386,7 @@ export default function QuoteMobile() {
           total={draftSummary.total}
           actionLabel="Simpan & Ajukan"
           onClick={submitQuote}
-          disabled={!draft?.items.length || draftSummary.hasError || Boolean(validUntilError) || (metode === 'transfer' && !bankId)}
+          disabled={!draft?.items.length || draftSummary.hasError  || (metode === 'transfer' && !bankId)}
           loading={submitting}
         />
       </Stack>

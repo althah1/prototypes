@@ -72,9 +72,6 @@ const KV = ({ label, value }) => (
         fontWeight: 600,
         fontSize: '0.825rem',
         color: 'text.primary',
-        whiteSpace: 'nowrap',
-        overflow: 'hidden',
-        textOverflow: 'ellipsis',
       }}
     >
       {value}
@@ -322,7 +319,7 @@ export default function OrderDetailDialog({ open, orderId, onClose, canApprove =
                   }}
                 >
                   <Stack direction="row" justifyContent="space-between" alignItems="center" spacing={1} sx={{ mb: 0.5 }}>
-                    <Typography fontWeight={750} fontSize={13.5} noWrap sx={{ flex: 1 }}>
+                    <Typography fontWeight={750} fontSize={13.5} sx={{ flex: 1 }}>
                       {i.name}
                     </Typography>
                     <Typography

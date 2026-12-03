@@ -52,9 +52,6 @@ const KV = ({ label, value }) => (
         fontWeight: 600,
         fontSize: '0.825rem',
         color: 'text.primary',
-        whiteSpace: 'nowrap',
-        overflow: 'hidden',
-        textOverflow: 'ellipsis',
       }}
     >
       {value}
@@ -73,6 +70,7 @@ export default function AuditDetailDialog({ open, auditId, onClose, canClassify 
   const [status, setStatus] = useState('Prospek');
 
   const audit = (db.audits || []).find((a) => a.id === auditId);
+  const isMobile = true;
 
   const linkedProspect = audit
     ? (db.prospects || []).find(
@@ -154,21 +152,23 @@ export default function AuditDetailDialog({ open, auditId, onClose, canClassify 
         <DialogTitle
           sx={{
             fontWeight: 800,
-            pr: 6,
+            pr: isMobile ? 6 : 3,
             position: 'relative',
             pb: 1,
             px: { xs: 2, sm: 3 },
           }}
         >
           Laporan Audit
-          <IconButton
-            onClick={onClose}
-            size="small"
-            aria-label="Tutup"
-            sx={{ position: 'absolute', right: 12, top: 12, bgcolor: 'action.hover' }}
-          >
-            <CloseRoundedIcon fontSize="small" />
-          </IconButton>
+          {isMobile && (
+            <IconButton
+              onClick={onClose}
+              size="small"
+              aria-label="Tutup"
+              sx={{ position: 'absolute', right: 12, top: 12, bgcolor: 'action.hover' }}
+            >
+              <CloseRoundedIcon fontSize="small" />
+            </IconButton>
+          )}
         </DialogTitle>
 
         <DialogContent

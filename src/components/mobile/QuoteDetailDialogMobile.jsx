@@ -73,9 +73,6 @@ const KV = ({ label, value }) => (
         fontWeight: 600,
         fontSize: '0.825rem',
         color: 'text.primary',
-        whiteSpace: 'nowrap',
-        overflow: 'hidden',
-        textOverflow: 'ellipsis',
       }}
     >
       {value}
@@ -566,10 +563,8 @@ export default function QuoteDetailDialog({
             <KV
               label={target.isProspect ? 'Tujuan Penawaran (Prospek)' : 'Outlet Tujuan'}
               value={
-                <Stack direction="row" spacing={0.75} alignItems="center">
-                  <span style={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                    {target.name}
-                  </span>
+                  <Stack direction="row" spacing={0.75} alignItems="center">
+                    <span>{target.name}</span>
                   {target.isProspect && (
                     <Chip
                       size="small"
@@ -597,18 +592,6 @@ export default function QuoteDetailDialog({
                 ) : (
                   `${maxDisc}%`
                 )
-              }
-            />
-            <KV
-              label="Kode Verifikasi"
-              value={
-                <Chip
-                  size="small"
-                  variant="outlined"
-                  color="primary"
-                  label={quote.verCode || '-'}
-                  sx={{ height: 22 }}
-                />
               }
             />
             {quote.lastEmailedTo && (
@@ -646,7 +629,7 @@ export default function QuoteDetailDialog({
                   }}
                 >
                   <Stack direction="row" justifyContent="space-between" alignItems="center" spacing={1} sx={{ mb: 0.5 }}>
-                    <Typography fontWeight={750} fontSize={13.5} noWrap sx={{ flex: 1 }}>
+                    <Typography fontWeight={750} fontSize={13.5} sx={{ flex: 1 }}>
                       {i.name}
                     </Typography>
                     <Typography
