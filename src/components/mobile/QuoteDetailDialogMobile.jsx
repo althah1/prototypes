@@ -645,12 +645,7 @@ export default function QuoteDetailDialog({
                       {i.qty} {i.unit} × {formatRupiah(i.price)}
                     </Typography>
                     {(i.disc || 0) > 0 && (
-                      <Chip
-                        size="small"
-                        label={`Disc ${i.disc}%`}
-                        color="warning"
-                        sx={{ height: 20, fontSize: '0.675rem', fontWeight: 700, borderRadius: '4px' }}
-                      />
+                      <StatusChip kind="order" status="submitted" label={`Disc ${i.disc}%`} />
                     )}
                   </Stack>
                 </Box>
@@ -761,12 +756,12 @@ export default function QuoteDetailDialog({
           {salesActions && quote.status === 'sent' && !isExpired && (
             <Button
               variant="contained"
-              color="success"
+              color="primary"
               startIcon={<CheckCircleRoundedIcon />}
               onClick={() => customerDecision(true)}
               sx={{ fontWeight: 700, borderRadius: 1, textTransform: 'none', py: 1, width: '100%' }}
             >
-              Pelanggan Setujui
+              Disetujui Pelanggan
             </Button>
           )}
           {salesActions && quote.status === 'approved' && !quote.convertedOrderId && !isExpired && (

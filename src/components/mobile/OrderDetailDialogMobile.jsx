@@ -272,22 +272,13 @@ export default function OrderDetailDialog({ open, orderId, onClose, canApprove =
             <KV label="No. Pesanan" value={order.no} />
             <KV label="Status Pesanan" value={<StatusChip kind="order" status={order.status} />} />
             <KV label="Tanggal Order" value={order.date} />
-            <KV
-              label="Status Pembayaran"
-              value={
-                order.paid ? (
-                  <Chip
-                    size="small"
-                    color="success"
-                    icon={<PaymentsRoundedIcon />}
-                    label={`Lunas — ${order.paidMethod || 'Terverifikasi'}`}
-                    sx={{ height: 22, fontWeight: 700, borderRadius: 1 }}
-                  />
-                ) : (
-                    <Chip size="small" variant="outlined" label="Belum Lunas (Modul Billing)" sx={{ height: 22, borderRadius: 1 }} />
-                )
-              }
-            />
+            <KV label="Status Pembayaran" value={
+              order.paid ? (
+                <StatusChip kind="paid" status="yes" label={`Lunas — ${order.paidMethod || 'Terverifikasi'}`} icon={<PaymentsRoundedIcon fontSize="small" />} />
+              ) : (
+                <StatusChip kind="paid" status="no" label="Belum Lunas (Modul Billing)" />
+              )
+            } />
             <KV label="Sales Lapangan" value={salesName} />
             <KV label="Syarat Pembayaran" value={payLabel(order)} />
             <KV label="Outlet Tujuan" value={outlet.name || '-'} />

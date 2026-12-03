@@ -858,7 +858,7 @@ export default function AuditMobile() {
                   <Typography fontWeight={700} fontSize={12} noWrap>{o.name}</Typography>
                   <Typography variant="caption" color="text.secondary" noWrap display="block" sx={{ fontSize: 9.5 }}>{o.address}</Typography>
                 </Box>
-                {done && <Chip size="small" color="success" icon={<LockRoundedIcon fontSize="small" />} label="Sudah diaudit" sx={{ borderRadius: 1 }} />}
+                {done && <Chip size="small" color="success" variant="outlined" label="Sudah diaudit" sx={{ fontSize: '0.65rem', borderRadius: 1 }} />}
                 {!done && !ckOutlets.has(o.id) && <Chip size="small" color="warning" variant="outlined" label="Belum Check-In" sx={{ fontSize: '0.65rem', borderRadius: 1 }} />}
               </CardContent>
             </Card>
