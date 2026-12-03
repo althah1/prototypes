@@ -43,6 +43,7 @@ import { useDb } from '../../store/DbContext';
 import { useToast } from '../../components/ui/ToastProvider';
 import { formatRupiah, nowStamp } from '../../utils/helpers';
 import { ensureGudangDetails } from '../../utils/gudangUtils';
+import { useScrollRestore } from '../../hooks/useScrollRestore';
 
 const ALNUM = /^[A-Za-z0-9-]+$/;
 const CELL = { maxWidth: 220, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' };
@@ -60,60 +61,12 @@ export default function Produk() {
   const [rowsPerPage, setRowsPerPage] = useState(10);
   const [formOpen, setFormOpen] = useState(false);
 
-  const scrollPosRef = useRef(null);
-  const closingSnapshotRef = useRef(null);
-
-  const captureScrollPos = () => {
-    closingSnapshotRef.current = null;
-    const mainEl = document.querySelector('main');
-    scrollPosRef.current = {
-      x: window.scrollX || document.documentElement.scrollLeft || document.body.scrollLeft || 0,
-      y: window.scrollY || document.documentElement.scrollTop || document.body.scrollTop || 0,
-      mainX: mainEl ? mainEl.scrollLeft : 0,
-      mainY: mainEl ? mainEl.scrollTop : 0,
-    };
-  };
-
-  const handleCloseForm = () => {
-    if (scrollPosRef.current) {
-      closingSnapshotRef.current = scrollPosRef.current;
-      scrollPosRef.current = null;
-    }
-    setFormOpen(false);
-  };
-
-  const handleUserDismiss = () => {
-    if (saving) return;
-    handleCloseForm();
-  };
-
-  const handleFormExited = () => {
-    if (formOpen) return;
-    const toRestore = closingSnapshotRef.current;
-    closingSnapshotRef.current = null;
-    if (!toRestore) return;
-
-    window.scrollTo(toRestore.x, toRestore.y);
-    if (document.documentElement) {
-      document.documentElement.scrollLeft = toRestore.x;
-      document.documentElement.scrollTop = toRestore.y;
-    }
-    if (document.body) {
-      document.body.scrollLeft = toRestore.x;
-      document.body.scrollTop = toRestore.y;
-    }
-    const mainEl = document.querySelector('main');
-    if (mainEl) {
-      mainEl.scrollLeft = toRestore.mainX;
-      mainEl.scrollTop = toRestore.mainY;
-    }
-  };
-
   const [editing, setEditing] = useState(null);
   const [values, setValues] = useState({});
   const [errors, setErrors] = useState({});
   const [skuExists, setSkuExists] = useState(false);
   const [saving, setSaving] = useState(false);
+  const { captureScrollPos, handleCloseForm, handleUserDismiss, handleFormExited } = useScrollRestore({ formOpen, saving });
   const [confirmToggle, setConfirmToggle] = useState(null);
   const [detailRow, setDetailRow] = useState(null);
   const [confirmDelete, setConfirmDelete] = useState(null);
@@ -393,7 +346,7 @@ export default function Produk() {
       toast(msg, 'success');
       setSaving(false);
       if (andAgain) resetCreateState();
-      else handleCloseForm();
+      else { handleCloseForm(); setFormOpen(false); }
     }, 350);
   };
 
