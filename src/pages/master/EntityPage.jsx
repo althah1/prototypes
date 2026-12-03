@@ -139,6 +139,13 @@ function EntityPageInner({ slug }) {
   const [saving, setSaving] = useState(false);
   const { captureScrollPos, handleCloseForm, handleUserDismiss, handleFormExited } = useScrollRestore({ formOpen, saving });
   const [confirmToggle, setConfirmToggle] = useState(null);
+
+  const handleCloseDialog = () => {
+    if (saving) return;
+    handleCloseForm();
+    resetForm();
+    setFormOpen(false);
+  };
   const [detailRow, setDetailRow] = useState(null);
   const [confirmDelete, setConfirmDelete] = useState(null);
 
@@ -657,7 +664,7 @@ function EntityPageInner({ slug }) {
   const formDialog = (
     <Dialog
       open={formOpen}
-      onClose={handleUserDismiss}
+      onClose={handleCloseDialog}
       TransitionProps={{ onExited: handleFormExited }}
       maxWidth="md"
       fullWidth
@@ -687,7 +694,7 @@ function EntityPageInner({ slug }) {
         </Box>
       </DialogContent>
       <DialogActions sx={{ p: { xs: 2, sm: 2.5 }, justifyContent: 'flex-end', gap: 1.25 }}>
-        <Button onClick={handleUserDismiss} disabled={saving} variant="outlined" color="inherit" sx={{ borderRadius: 1, fontWeight: 600 }}>
+        <Button onClick={handleCloseDialog} disabled={saving} variant="outlined" color="inherit" sx={{ borderRadius: 1, fontWeight: 600 }}>
           Batal
         </Button>
         {!editing && (
