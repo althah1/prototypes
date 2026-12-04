@@ -58,6 +58,7 @@ import { useSync } from '../../store/SyncContext';
 import { useToast } from '../../components/ui/ToastProvider';
 import { todayISO, dateID, TASK_TYPE_LABEL } from '../../utils/helpers';
 import { expireTasks } from '../../utils/taskUtils';
+import { getAuditTemplates } from '../../utils/auditUtils';
 
 /* ============ Dialog: BUAT JADWAL TUGAS ============ */
 function CreateScheduleDialog({ open, onClose }) {
@@ -77,6 +78,7 @@ function CreateScheduleDialog({ open, onClose }) {
   const [note, setNote] = useState('');
   const [errors, setErrors] = useState({});
   const [saving, setSaving] = useState(false);
+  const [templateId, setTemplateId] = useState('');
 
   useEffect(() => {
     if (open) {
@@ -86,6 +88,7 @@ function CreateScheduleDialog({ open, onClose }) {
       setOutletIds([]);
       setNote('');
       setErrors({});
+      setTemplateId('');
     }
   }, [open]);
 
@@ -105,13 +108,14 @@ function CreateScheduleDialog({ open, onClose }) {
     if (!date) errs.date = 'Tanggal wajib dipilih.';
     else if (date < todayISO()) errs.date = 'Tidak dapat menjadwalkan tugas untuk tanggal yang sudah lewat.';
     if (!outletIds.length) errs.outlets = 'Pilih minimal 1 outlet.';
+    if (type === 'audit' && !templateId) errs.templateId = 'Pilih template form audit.';
     setErrors(errs);
     if (Object.keys(errs).length) return;
 
     setSaving(true);
     setTimeout(() => {
       outletIds.forEach((outletId) =>
-        insert('tasks', { date, salesId: Number(salesId), outletId, type, status: 'pending', note: note.trim() })
+        insert('tasks', { date, salesId: Number(salesId), outletId, type, status: 'pending', note: note.trim(), templateId: type === 'audit' ? Number(templateId) : null })
       );
       const salesUser = (db.users || []).find((u) => u.role === 'sales' && u.salesId === Number(salesId));
       if (salesUser) notify(salesUser.id, 'Penugasan Baru', `Anda mendapatkan ${outletIds.length} tugas baru pada ${dateID(date)}.`);
@@ -219,6 +223,30 @@ function CreateScheduleDialog({ open, onClose }) {
               inputProps={{ maxLength: 255 }}
             />
           </Box>
+
+          {type === 'audit' && (
+            <Box>
+              <FormSection title="Template Form Audit" />
+              <TextField
+                select
+                label="Template Form Audit *"
+                value={templateId}
+                onChange={(e) => {
+                  setTemplateId(e.target.value);
+                  setErrors((p) => ({ ...p, templateId: '' }));
+                }}
+                error={!!errors.templateId}
+                helperText={errors.templateId || 'Pilih template kuesioner audit yang akan digunakan sales di lapangan.'}
+                fullWidth
+              >
+                {getAuditTemplates(db).map((t) => (
+                  <MenuItem key={t.id} value={String(t.id)}>
+                    {t.name}{t.status === 'active' ? ' — Aktif' : ''}
+                  </MenuItem>
+                ))}
+              </TextField>
+            </Box>
+          )}
         </Stack>
       </DialogContent>
       <DialogActions sx={{ p: { xs: 2, sm: 2.5 }, justifyContent: 'flex-end', gap: 1.25 }}>

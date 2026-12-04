@@ -80,21 +80,19 @@ export function getActiveAuditTemplate(db) {
   return list.find((t) => t.status === 'active') || list[0] || DEFAULT_AUDIT_TEMPLATE;
 }
 
-/* BR-AUD-001 & BR-AUD-007: Cek apakah versi template sudah pernah dipakai di laporan audit atau jadwal tugas */
+/* BR-AUD-001 & BR-AUD-007: Cek apakah template sudah pernah dipakai di laporan audit atau jadwal tugas */
 export function isTemplateLocked(db, tpl) {
   if (!tpl) return { locked: false, auditCount: 0, taskCount: 0 };
   const audits = db?.audits || [];
   const tasks = db?.tasks || [];
 
   const auditCount = audits.filter((a) => {
-    if (a.templateId != null) return Number(a.templateId) === Number(tpl.id);
-    return Number(tpl.version || 1) === 1;
+    return a.templateId != null && Number(a.templateId) === Number(tpl.id);
   }).length;
 
   const taskCount = tasks.filter((t) => {
     if (t.type !== 'audit') return false;
-    if (t.templateId != null) return Number(t.templateId) === Number(tpl.id);
-    return tpl.status === 'active' && (t.status === 'pending' || t.status === 'in_progress');
+    return t.templateId != null && Number(t.templateId) === Number(tpl.id);
   }).length;
 
   return {

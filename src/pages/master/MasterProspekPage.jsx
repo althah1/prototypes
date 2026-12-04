@@ -226,8 +226,8 @@ export default function MasterProspekPage() {
         subtitle="Kelola data calon mitra toko (prospek) sebagai master utama, dengan klasifikasi kategori prospek sebagai sub-master."
         action={
           !readOnly && (
-            <Button variant="contained" size="small" startIcon={<AddRoundedIcon />} onClick={() => { setActiveTab(activeTab); activeTab === 'prospek' ? openProspectCreate() : openCatCreate(); }} sx={{ borderRadius: 1, textTransform: 'none', fontWeight: 700 }}>
-              Tambah Data
+            <Button variant="contained" startIcon={<AddRoundedIcon />} onClick={activeTab === 'prospek' ? openProspectCreate : openCatCreate} sx={{ borderRadius: 1.25 }}>
+              Tambah {activeTab === 'prospek' ? 'Prospek' : 'Kategori'}
             </Button>
           )
         }

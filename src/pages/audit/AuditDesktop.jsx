@@ -129,37 +129,38 @@ function AuditTemplateManager({ open, onClose }) {
       return;
     }
 
-    const nextVersion = (currentTpl?.version || 0) + 1;
     const now = nowStamp();
-    const tplId = currentTpl?.id || Date.now();
+    const isCreate = viewMode === 'create';
+    const tplId = isCreate ? Date.now() + Math.floor(Math.random() * 10000) : currentTpl?.id;
 
     const payload = {
       id: tplId,
       code: `TPL-AUD-${String(tplId).padStart(3, '0')}`,
       name: formName.trim(),
       description: formDesc.trim(),
-      version: nextVersion,
-      status: viewMode === 'create' ? 'inactive' : (currentTpl?.status || 'inactive'),
+      status: isCreate ? 'inactive' : (currentTpl?.status || 'inactive'),
       questions: structuredClone(questions),
       createdBy: user?.name || 'Admin',
-      createdAt: currentTpl?.createdAt || now,
+      createdAt: isCreate ? now : (currentTpl?.createdAt || now),
       updatedAt: now,
     };
 
     mutate((draft) => {
       if (!Array.isArray(draft.auditTemplates)) draft.auditTemplates = [];
-      const existingIdx = draft.auditTemplates.findIndex((t) => t.id === tplId);
-      if (existingIdx >= 0) {
-        draft.auditTemplates[existingIdx] = payload;
-      } else {
+
+      if (isCreate) {
         draft.auditTemplates.push(payload);
-      }
-      if (viewMode === 'create' && !draft.auditTemplates.find((t) => t.status === 'active')) {
-        payload.status = 'active';
+      } else {
+        const existingIdx = draft.auditTemplates.findIndex((t) => t.id === tplId);
+        if (existingIdx >= 0) {
+          draft.auditTemplates[existingIdx] = payload;
+        } else {
+          draft.auditTemplates.push(payload);
+        }
       }
     });
 
-    toast(`Template ${viewMode === 'create' ? 'dibuat' : 'diperbarui'} berhasil.`, 'success');
+    toast(`Template ${isCreate ? 'dibuat' : 'diperbarui'} berhasil.`, 'success');
     setTemplates(getAuditTemplates(db));
     setViewMode('list');
     setCurrentTpl(null);
@@ -167,12 +168,12 @@ function AuditTemplateManager({ open, onClose }) {
 
   const handleSetActive = (tplId) => {
     mutate((draft) => {
-      if (!Array.isArray(draft.auditTemplates)) return;
-      draft.auditTemplates.forEach((t) => {
-        t.status = t.id === tplId ? 'active' : 'inactive';
-      });
+      if (!Array.isArray(draft.auditTemplates)) draft.auditTemplates = [];
+      const target = draft.auditTemplates.find((t) => t.id === tplId);
+      if (!target) return;
+      target.status = target.status === 'active' ? 'inactive' : 'active';
     });
-    toast('Template diatur sebagai aktif.', 'success');
+    toast('Template diperbarui.', 'success');
     setTemplates(getAuditTemplates(db));
   };
 
@@ -205,26 +206,12 @@ function AuditTemplateManager({ open, onClose }) {
       <Dialog open={open} onClose={onClose} maxWidth="md" fullWidth PaperProps={{ sx: { borderRadius: 1.5 } }}>
         <DialogTitle sx={{ fontWeight: 800, borderBottom: '1px solid', borderColor: 'divider', px: { xs: 2, sm: 3 }, py: 2, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
           Detail Template — {currentTpl?.name}
-          <Chip
-            size="small"
-            variant={currentTpl?.status === 'active' ? 'filled' : 'outlined'}
-            color={currentTpl?.status === 'active' ? 'success' : 'default'}
-            label={currentTpl?.status === 'active' ? 'AKTIF' : 'NONAKTIF'}
-            sx={{ fontWeight: 700 }}
-          />
+          <StatusChip kind="active" status={currentTpl?.status} size="small" />
         </DialogTitle>
         <DialogContent dividers sx={{ p: { xs: 2, sm: 3 } }}>
           <Box sx={{ mb: 3 }}>
-            <Typography variant="body2" sx={{ fontWeight: 600, mb: 0.5, display: 'block' }}>Kode Template</Typography>
-            <Typography variant="caption" color="text.seconded" sx={{  }}>{currentTpl?.code}</Typography>
-          </Box>
-          <Box sx={{ mb: 3 }}>
             <Typography variant="body2" sx={{ fontWeight: 600, mb: 0.5, display: 'block' }}>Deskripsi</Typography>
             <Typography variant="body2" color="text.secondary">{currentTpl?.description || '-'}</Typography>
-          </Box>
-          <Box sx={{ mb: 3 }}>
-            <Typography variant="body2" sx={{ fontWeight: 600, mb: 0.5, display: 'block' }}>Versi</Typography>
-            <Typography variant="body2">v{currentTpl?.version}</Typography>
           </Box>
           <Box sx={{ mb: 3 }}>
             <Typography variant="body2" sx={{ fontWeight: 600, mb: 0.5, display: 'block' }}>Dibuat Oleh</Typography>
@@ -267,10 +254,9 @@ function AuditTemplateManager({ open, onClose }) {
               variant="contained"
               color={currentTpl?.status === 'active' ? 'default' : 'primary'}
               onClick={() => handleSetActive(currentTpl?.id)}
-              disabled={currentTpl?.status === 'active'}
               sx={{ borderRadius: 1, fontWeight: 700 }}
             >
-              {currentTpl?.status === 'active' ? 'Sudah Aktif' : 'Set Aktif'}
+              {currentTpl?.status === 'active' ? 'Nonaktifkan' : 'Set Aktif'}
             </Button>
           )}
           {isAdmin && (
@@ -413,8 +399,6 @@ function AuditTemplateManager({ open, onClose }) {
             <TableHead sx={{ bgcolor: 'action.hover' }}>
               <TableRow>
                 <TableCell sx={{ fontWeight: 700 }}>Nama Template</TableCell>
-                <TableCell sx={{ fontWeight: 700 }}>Kode</TableCell>
-                <TableCell sx={{ fontWeight: 700, align: 'center' }}>Versi</TableCell>
                 <TableCell sx={{ fontWeight: 700, align: 'center' }}>Status</TableCell>
                 <TableCell sx={{ fontWeight: 700, align: 'center' }}>Pertanyaan</TableCell>
                 <TableCell sx={{ fontWeight: 700 }}>Terakhir Diubah</TableCell>
@@ -427,8 +411,6 @@ function AuditTemplateManager({ open, onClose }) {
                 return (
                   <TableRow key={tpl.id} hover sx={{ cursor: 'pointer', transition: 'background-color 0.15s ease', '&:hover': { bgcolor: 'action.hover' } }} onClick={() => startView(tpl)}>
                     <TableCell sx={{ fontWeight: 600 }}>{tpl.name}</TableCell>
-                    <TableCell sx={{ fontSize: 12.5 }}>{tpl.code}</TableCell>
-                    <TableCell align="center" sx={{ fontWeight: 600 }}>v{tpl.version}</TableCell>
                     <TableCell align="center">
                       <StatusChip kind="active" status={tpl.status} size="small" />
                     </TableCell>
