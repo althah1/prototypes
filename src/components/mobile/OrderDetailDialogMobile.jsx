@@ -3,7 +3,6 @@ import { useLocation } from 'react-router-dom';
 import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
-import Chip from '@mui/material/Chip';
 import Dialog from '@mui/material/Dialog';
 import DialogActions from '@mui/material/DialogActions';
 import DialogContent from '@mui/material/DialogContent';
@@ -327,12 +326,7 @@ export default function OrderDetailDialog({ open, orderId, onClose, canApprove =
                       {(i.pcsPerUnit || 1) > 1 ? ` (baseQty: ${i.baseQty || i.qty * (i.pcsPerUnit || 1)} pcs)` : ''}
                     </Typography>
                     {(i.disc || 0) > 0 && (
-                      <Chip
-                        size="small"
-                        label={`Disc ${i.disc}%`}
-                        color="warning"
-                        sx={{ height: 20, fontSize: '0.675rem', fontWeight: 700, borderRadius: '4px' }}
-                      />
+                      <StatusChip kind="order" status="submitted" label={`Disc ${i.disc}%`} sx={{ height: 20, fontSize: '0.675rem', fontWeight: 700, borderRadius: '4px' }} />
                     )}
                   </Stack>
                 </Box>
