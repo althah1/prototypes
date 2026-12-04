@@ -85,6 +85,15 @@ export function AuthProvider({ children }) {
     return { ok: true, user: u };
   };
 
+  /* Reset percobaan login untuk email tertentu — hapus blokir sementara (development/demo) */
+  const resetLoginAttempts = (email) => {
+    const key = (email || '').toLowerCase().trim();
+    if (!key) return;
+    const att = lsRead(ATTEMPTS_KEY, {});
+    delete att[key];
+    lsWrite(ATTEMPTS_KEY, att);
+  };
+
   const logout = (reason) => {
     localStorage.removeItem(SESSION_KEY);
     if (reason) sessionStorage.setItem(LOGOUT_REASON_KEY, reason);
@@ -145,7 +154,7 @@ export function AuthProvider({ children }) {
   const homePath = (role) => (role === 'sales' ? '/app' : role === 'finance' ? '/dashboard/billing' : '/dashboard');
 
   return (
-    <AuthContext.Provider value={{ user, login, logout, requestOtp, verifyOtp, resetPassword, homePath, consumeLogoutReason }}>
+    <AuthContext.Provider value={{ user, login, logout, resetLoginAttempts, requestOtp, verifyOtp, resetPassword, homePath, consumeLogoutReason }}>
       {children}
     </AuthContext.Provider>
   );

@@ -169,15 +169,17 @@ export default function ProfileMobile() {
           Keluar (Logout)
         </Button>
 
-        <Button
-          variant="text"
-          size="small"
-          startIcon={<RestartAltRoundedIcon />}
-          onClick={() => setOpenReset(true)}
-          sx={{ color: 'text.secondary', fontSize: '0.7rem', textTransform: 'none' }}
-        >
-          Reset Data Prototype
-        </Button>
+        {user.role === 'sales' && (
+          <Button
+            variant="text"
+            size="small"
+            startIcon={<RestartAltRoundedIcon />}
+            onClick={() => setOpenReset(true)}
+            sx={{ color: 'text.secondary', fontSize: '0.7rem', textTransform: 'none' }}
+          >
+            Reset Data Prototype
+          </Button>
+        )}
       </Stack>
 
       <ConfirmDialog

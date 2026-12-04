@@ -20,9 +20,9 @@ import { useAuth } from '../../store/AuthContext';
 
 const DEMO_ACCOUNTS = [
   { label: 'Admin', email: 'admin@sfa.co.id', pass: 'Admin123' },
-  { label: 'Supervisor', email: 'supervisor@sfa.co.id', pass: 'Super123' },
   { label: 'Sales', email: 'sales1@sfa.co.id', pass: 'Sales123' },
   { label: 'Finance', email: 'finance@sfa.co.id', pass: 'Finance123' },
+  { label: 'Supervisor', email: 'spv@sfa.co.id', pass: 'Super123' },
 ];
 
 export default function Login() {
@@ -93,6 +93,18 @@ export default function Login() {
         <Stack spacing={2}>
           {banner && <Alert severity="warning">{banner}</Alert>}
 
+          {banner && email && (
+            <Button
+              size="small"
+              variant="text"
+              color="error"
+              onClick={() => { resetLoginAttempts(email); setBanner(''); }}
+              sx={{ ml: 1, fontSize: 12, textTransform: 'none', p: 0 }}
+            >
+              Hapus blokir akun ini
+            </Button>
+          )}
+
           <TextField
             label="Email"
             type="email"
@@ -158,7 +170,7 @@ export default function Login() {
                 size="small"
                 disabled={loading}
                 onClick={() => handleDemoLogin(acc)}
-                sx={{ borderRadius: 1, py: 0.75, fontWeight: 600, fontSize: '0.8rem' }}
+                sx={{ borderRadius: 1, py: 0.75, fontWeight: 600, fontSize: '0.8rem', textTransform: 'none' }}
               >
                 {acc.label}
               </Button>
