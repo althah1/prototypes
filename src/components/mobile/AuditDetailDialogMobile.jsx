@@ -280,7 +280,7 @@ export default function AuditDetailDialog({ open, auditId, onClose, canClassify 
                       <TableCell align="right" sx={{ fontSize: 13 }}>{actual} pcs</TableCell>
                       <TableCell align="center" sx={{ fontSize: 12 }}>
                         <Stack direction="row" spacing={0.5} alignItems="center" justifyContent="center">
-                          <Chip size="small" color={health.color} variant={health.key === 'ok' ? 'outlined' : 'filled'} label={health.label} sx={{ borderRadius: 1 }} />
+                          <StatusChip kind="stock" status={health.key} />
                           <Typography variant="caption" color="text.secondary" fontSize={10.5} sx={{ whiteSpace: 'nowrap' }}>
                             {movement}
                           </Typography>

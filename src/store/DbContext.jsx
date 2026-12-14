@@ -4,7 +4,7 @@ import { nowStamp, todayISO } from '../utils/helpers';
 import { buildGudangDetails } from '../utils/gudangUtils';
 
 const STORAGE_KEY = 'sfa_react_db_v3';
-const SEED_SCHEMA_REV = 'v4_0_hashed_passwords';
+const SEED_SCHEMA_REV = 'v5_0_empty_except_users';
 const DbContext = createContext(null);
 
 const TABLE_ALIASES = {

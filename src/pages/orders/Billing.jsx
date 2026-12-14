@@ -679,12 +679,7 @@ export default function Billing() {
             variant="outlined"
             color="primary"
             startIcon={<PrintRoundedIcon />}
-            onClick={() => {
-              const comp = (db.companies || [])[0] || {};
-              const ot = (db.outlets || []).find((o) => o.id === detailInvoice?.outletId) || {};
-              const sl = (db.sales || []).find((s) => s.id === detailInvoice?.salesId) || {};
-              openInvoicePdf({ invoice: detailInvoice, outlet: ot, sales: sl, company: comp });
-            }}
+            onClick={() => openInvoicePdf(detailInvoice, db)}
             sx={{ borderRadius: 1, fontWeight: 650 }}
           >
             Cetak PDF
@@ -693,12 +688,7 @@ export default function Billing() {
             variant="outlined"
             color="success"
             startIcon={<ShareRoundedIcon />}
-            onClick={() => {
-              const comp = (db.companies || [])[0] || {};
-              const ot = (db.outlets || []).find((o) => o.id === detailInvoice?.outletId) || {};
-              const sl = (db.sales || []).find((s) => s.id === detailInvoice?.salesId) || {};
-              shareInvoiceWhatsApp({ invoice: detailInvoice, outlet: ot, sales: sl, company: comp });
-            }}
+            onClick={() => shareInvoiceWhatsApp(detailInvoice, db)}
             sx={{ borderRadius: 1, fontWeight: 650 }}
           >
             Kirim WhatsApp

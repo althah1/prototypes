@@ -38,6 +38,7 @@ import { useAuth } from '../../store/AuthContext';
 import { useDb } from '../../store/DbContext';
 import { useSync } from '../../store/SyncContext';
 import { useToast } from '../../components/ui/ToastProvider';
+import StatusChip from '../../components/ui/StatusChip';
 import { todayISO, nowStamp } from '../../utils/helpers';
 
 const FILTERS_AUDIT = [
@@ -128,21 +129,37 @@ export default function AuditMobile() {
   const salesProfile = (db.sales || []).find((s) => s.id === user.salesId);
   const activeCategories = (db.prospectCategories || []).filter((c) => (c.status || 'active') === 'active');
   const activeAreas = (db.areas || []).filter((a) => (a.status || 'active') === 'active');
-  const activeTemplate = getActiveAuditTemplate(db);
-  const questions = activeTemplate.questions || [];
 
   const [homeTab, setHomeTab] = useState(() => (
     searchParams.get('tab') === 'prospect' ? 'prospect' : 'audit'
   ));
   const [draft, setDraft] = useState(() => {
     if (location.state?.outletId) {
-      return { step: 'form', outletId: location.state.outletId, answers: {}, stocks: {}, photos: [], note: '' };
+      return {
+        step: 'form',
+        outletId: location.state.outletId,
+        templateId: location.state.templateId ? Number(location.state.templateId) : null,
+        taskId: location.state.taskId ? Number(location.state.taskId) : null,
+        answers: {},
+        stocks: {},
+        photos: [],
+        note: '',
+      };
     }
     if (searchParams.get('new') === '1' && searchParams.get('tab') === 'prospect') {
       return { step: 'new_lead' };
     }
     return null;
   });
+
+  /* Template audit diambil dari tugas yang ditugaskan supervisor, bukan template aktif global.
+     Jika tidak ada templateId pada tugas, fallback ke template aktif default. */
+  const taskTemplateId = draft?.templateId;
+  const activeTemplate =
+    taskTemplateId
+      ? (db.auditTemplates || []).find((t) => t.id === taskTemplateId) || getActiveAuditTemplate(db)
+      : getActiveAuditTemplate(db);
+  const questions = Array.isArray(activeTemplate?.questions) ? activeTemplate.questions : [];
 
   const [leadForm, setLeadForm] = useState(() =>
     emptyLeadForm(salesProfile?.areaId || activeAreas[0]?.id, activeCategories[0]?.id)
@@ -839,7 +856,7 @@ export default function AuditMobile() {
                 done
                   ? setDetailId(done.id)
                   : (ckOutlets.has(o.id)
-                    ? setDraft({ step: 'form', outletId: o.id, answers: {}, stocks: {}, photos: [], note: '' })
+                    ? setDraft({ step: 'form', outletId: o.id, templateId: draft?.templateId, taskId: draft?.taskId, answers: {}, stocks: {}, photos: [], note: '' })
                     : toast('Outlet belum check-in hari ini — buka halaman Rute (menu bawah) untuk check-in terlebih dahulu.', 'warning'))
               )}
               sx={{
@@ -1033,7 +1050,7 @@ export default function AuditMobile() {
                 />
                 {actualNum !== null && health && (
                   <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.25, alignItems: 'flex-end' }}>
-                    <Chip size="small" color={health.color} variant={health.key === 'ok' ? 'outlined' : 'filled'} label={health.label} sx={{ fontSize: '0.65rem', borderRadius: 1 }} />
+                    <StatusChip kind="stock" status={health.key} size="small" sx={{ fontSize: '0.65rem' }} />
                     {refStock !== null && <Typography variant="caption" color="text.secondary" fontSize={9.5} sx={{ textAlign: 'right' }}>{formatStockMovement({ systemStock: refStock, actualStock: actualNum })}</Typography>}
                   </Box>
                 )}

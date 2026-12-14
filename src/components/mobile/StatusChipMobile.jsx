@@ -47,6 +47,11 @@ const MAPS = {
     'Di Luar Radius':{ label: 'Di Luar Radius',  bg: '#fef2f2', color: '#b91c1c', border: '#fecaca' },
     Offline:         { label: 'Offline',         bg: '#f1f5f9', color: '#64748b', border: '#e2e8f0' },
   },
+  stock: {
+    ok:   { label: 'Aman',    bg: '#f0fdf4', color: '#15803d', border: '#bbf7d0' },
+    low:  { label: 'Menipis', bg: '#fffbeb', color: '#b45309', border: '#fde68a' },
+    empty:{ label: 'Habis',   bg: '#fef2f2', color: '#b91c1c', border: '#fecaca' },
+  },
 };
 
 export default function StatusChip({ kind, status, label, icon = null }) {

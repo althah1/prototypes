@@ -19,10 +19,10 @@ import AuthLayout from '../../components/layout/AuthLayout';
 import { useAuth } from '../../store/AuthContext';
 
 const DEMO_ACCOUNTS = [
-  { label: 'Admin', email: 'admin@sfa.co.id', pass: 'Admin123' },
-  { label: 'Sales', email: 'sales1@sfa.co.id', pass: 'Sales123' },
-  { label: 'Finance', email: 'finance@sfa.co.id', pass: 'Finance123' },
-  { label: 'Supervisor', email: 'spv@sfa.co.id', pass: 'Super123' },
+  { label: 'Admin', email: 'admin@mitradist.co.id', pass: 'Admin123' },
+  { label: 'Sales', email: 'sales1@mitradist.co.id', pass: 'Sales123' },
+  { label: 'Finance', email: 'finance@mitradist.co.id', pass: 'Finance123' },
+  { label: 'Supervisor', email: 'spv1@mitradist.co.id', pass: 'Super123' },
 ];
 
 export default function Login() {
@@ -92,18 +92,6 @@ export default function Login() {
       <Box component="form" onSubmit={handleSubmit} noValidate>
         <Stack spacing={2}>
           {banner && <Alert severity="warning">{banner}</Alert>}
-
-          {banner && email && (
-            <Button
-              size="small"
-              variant="text"
-              color="error"
-              onClick={() => { resetLoginAttempts(email); setBanner(''); }}
-              sx={{ ml: 1, fontSize: 12, textTransform: 'none', p: 0 }}
-            >
-              Hapus blokir akun ini
-            </Button>
-          )}
 
           <TextField
             label="Email"

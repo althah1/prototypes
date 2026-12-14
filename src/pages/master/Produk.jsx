@@ -3,6 +3,7 @@ import Alert from '@mui/material/Alert';
 import Autocomplete from '@mui/material/Autocomplete';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
+import Chip from '@mui/material/Chip';
 import Dialog from '@mui/material/Dialog';
 import DialogActions from '@mui/material/DialogActions';
 import DialogContent from '@mui/material/DialogContent';
@@ -22,6 +23,7 @@ import Tooltip from '@mui/material/Tooltip';
 import Typography from '@mui/material/Typography';
 
 import AddRoundedIcon from '@mui/icons-material/AddRounded';
+import CategoryRoundedIcon from '@mui/icons-material/CategoryRounded';
 import DeleteRoundedIcon from '@mui/icons-material/DeleteRounded';
 import EditRoundedIcon from '@mui/icons-material/EditRounded';
 import Inventory2RoundedIcon from '@mui/icons-material/Inventory2Rounded';
@@ -60,6 +62,17 @@ export default function Produk() {
   const [page, setPage] = useState(0);
   const [rowsPerPage, setRowsPerPage] = useState(10);
   const [formOpen, setFormOpen] = useState(false);
+  const [catFormOpen, setCatFormOpen] = useState(false);
+  const [catEditing, setCatEditing] = useState(null);
+  const [catValues, setCatValues] = useState({ name: '', desc: '', status: 'active' });
+  const [catErrors, setCatErrors] = useState({});
+  const [activeTab, setActiveTab] = useState('produk');
+
+  const [searchC, setSearchC] = useState('');
+  const [statusFilterC, setStatusFilterC] = useState('all');
+  const [pageC, setPageC] = useState(0);
+  const [rowsPerPageC, setRowsPerPageC] = useState(10);
+  const [catDetail, setCatDetail] = useState(null);
 
   const [editing, setEditing] = useState(null);
   const [values, setValues] = useState({});
@@ -69,6 +82,7 @@ export default function Produk() {
   const { captureScrollPos, handleCloseForm, handleUserDismiss, handleFormExited } = useScrollRestore({ formOpen, saving });
   const [confirmToggle, setConfirmToggle] = useState(null);
   const [detailRow, setDetailRow] = useState(null);
+  const [confirmDelCat, setConfirmDelCat] = useState(null);
   const [confirmDelete, setConfirmDelete] = useState(null);
 
   const handleCloseDialog = () => {
@@ -87,6 +101,7 @@ export default function Produk() {
   }, []);
 
   const products = db.products || [];
+  const productCategories = db.productCategories || [];
   const gudangs = db.warehouses || [];
   const placements = db.gudangDetails || [];
 
@@ -165,6 +180,17 @@ export default function Produk() {
   const curPage = Math.min(page, pageCount - 1);
   const paginated = filtered.slice(curPage * rowsPerPage, curPage * rowsPerPage + rowsPerPage);
 
+  const filteredCategories = useMemo(() => {
+    return productCategories.filter((c) =>
+      (!searchC.trim() || c.name.toLowerCase().includes(searchC.trim().toLowerCase())) &&
+      (statusFilterC === 'all' || (c.status || 'active') === statusFilterC)
+    );
+  }, [productCategories, searchC, statusFilterC]);
+
+  const pageCountC = Math.max(1, Math.ceil(filteredCategories.length / rowsPerPageC));
+  const curPageC = Math.min(pageC, pageCountC - 1);
+  const paginatedC = filteredCategories.slice(curPageC * rowsPerPageC, curPageC * rowsPerPageC + rowsPerPageC);
+
   const totalStok = placements.reduce((s, r) => s + (Number(r.stokTercatat) || 0), 0);
   const unplacedCount = products.filter((p) => !placements.some((r) => r.productId === p.id)).length;
 
@@ -223,6 +249,87 @@ export default function Produk() {
     setSkuExists(false);
     setEditing(null);
   };
+
+  /* ============================================================
+     SUB-MASTER: KATEGORI PRODUK
+     ============================================================ */
+  const resetCatForm = () => {
+    setCatValues({ name: '', desc: '', status: 'active' });
+    setCatErrors({});
+    setCatEditing(null);
+  };
+
+  const openCatCreate = () => {
+    resetCatForm();
+    setCatFormOpen(true);
+  };
+
+  const openCatEdit = (rec) => {
+    setCatValues({ name: rec.name, desc: rec.desc || '', status: rec.status || 'active' });
+    setCatEditing(rec);
+    setCatFormOpen(true);
+  };
+
+  const validateCatForm = () => {
+    const v = catValues;
+    const errs = {};
+    if (!v.name || !v.name.trim()) errs.name = 'Nama kategori wajib diisi.';
+    else if (v.name.trim().length > 50) errs.name = 'Nama kategori maksimal 50 karakter.';
+    if (v.desc && v.desc.trim().length > 200) errs.desc = 'Deskripsi maksimal 200 karakter.';
+    if (!v.status) errs.status = 'Status wajib dipilih.';
+    else if (!['active', 'inactive'].includes(v.status)) errs.status = 'Status tidak valid.';
+    return errs;
+  };
+
+  const handleCatSubmit = () => {
+    const errs = validateCatForm();
+    setCatErrors(errs);
+    if (Object.keys(errs).length) {
+      toast('Periksa isian formulir — perbaiki kesalahan yang tertera.', 'warning');
+      return;
+    }
+    const payload = { name: catValues.name.trim(), desc: (catValues.desc || '').trim(), status: catValues.status };
+    if (catEditing) {
+      update('productCategories', catEditing.id, payload);
+      toast('Kategori produk berhasil diperbarui.', 'success');
+    } else {
+      insert('productCategories', payload);
+      toast('Kategori produk baru ditambahkan.', 'success');
+    }
+    setCatFormOpen(false);
+    resetCatForm();
+  };
+
+  const executeDeleteCat = () => {
+    if (!confirmDelCat) return;
+    const used = products.filter((p) => p.category === confirmDelCat.name).length;
+    if (used > 0) {
+      update('productCategories', confirmDelCat.id, { status: 'inactive' });
+      toast(`Kategori masih dipakai ${used} produk — status diubah ke Nonaktif.`, 'info', 5000);
+    } else {
+      remove('productCategories', confirmDelCat.id);
+      toast('Kategori produk berhasil dihapus.', 'success');
+    }
+    setConfirmDelCat(null);
+  };
+
+  const toggleCatStatus = (rec) => {
+    const next = rec.status === 'active' ? 'inactive' : 'active';
+    update('productCategories', rec.id, { status: next });
+    toast(`Kategori "${rec.name}" ${next === 'active' ? 'diaktifkan kembali.' : 'dinonaktifkan.'}`, next === 'active' ? 'success' : 'info');
+  };
+
+  const tabBtn = (key, label) => (
+    <Button
+      size="small"
+      variant={activeTab === key ? 'contained' : 'outlined'}
+      color={activeTab === key ? 'primary' : 'inherit'}
+      onClick={() => setActiveTab(key)}
+      sx={{ borderRadius: 1, fontWeight: 700, textTransform: 'none', border: '1px solid', borderColor: 'divider' }}
+    >
+      {label}
+    </Button>
+  );
 
   const openCreate = () => {
     captureScrollPos();
@@ -489,219 +596,437 @@ export default function Produk() {
   return (
     <Box>
       <PageHeader
-        title="Master Data — Produk"
-        subtitle="Daftar produk, penempatan stok per gudang, dan sinkronisasi harga."
+        title="Master Data — Produk &amp; Kategori Produk"
+        subtitle="Kelola katalog produk, penempatan stok per gudang, dan kategori produk sebagai sub-master."
         action={
           !readOnly && (
-            <Button variant="contained" startIcon={<AddRoundedIcon />} onClick={openCreate} sx={{ borderRadius: 1.25 }}>
-              Tambah Produk
-            </Button>
+            <Box sx={{ display: 'flex', gap: 1 }}>
+              {activeTab === 'produk' ? (
+                <Button variant="contained" startIcon={<AddRoundedIcon />} onClick={openCreate} sx={{ borderRadius: 1.25 }}>
+                  Tambah Produk
+                </Button>
+              ) : (
+                <Button variant="contained" startIcon={<AddRoundedIcon />} onClick={openCatCreate} sx={{ borderRadius: 1.25 }}>
+                  Tambah Kategori
+                </Button>
+              )}
+            </Box>
           )
         }
       />
 
+      {/* Tab buttons */}
+      <Box sx={{ display: 'flex', gap: 1, mb: 2.5, borderBottom: '1px solid', borderColor: 'divider', pb: 1 }}>
+        {tabBtn('produk', 'Produk')}
+        {tabBtn('kategori', 'Kategori Produk')}
+      </Box>
+
+      {/* Ringkasan (pertahankan di kedua tab) */}
       <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 1.5, mb: 2 }}>
         <StatCard icon={<Inventory2RoundedIcon />} value={products.length} label="Total produk" />
         <StatCard icon={<WarehouseRoundedIcon />} value={totalStok} label="Total stok (pcs)" color="success" />
         <StatCard icon={<WarningAmberRoundedIcon />} value={unplacedCount} label="Belum ditempatkan" color="warning" />
+        <StatCard icon={<CategoryRoundedIcon />} value={productCategories.length} label="Kategori produk" color="info" />
       </Box>
 
-      <FilterToolbar
-        searchValue={search}
-        onSearchChange={(v) => { setSearch(v); setPage(0); }}
-        searchPlaceholder="Cari nama, SKU, atau gudang…"
-        shownCount={filtered.length}
-        totalCount={rows.length}
-        unitLabel="baris penempatan"
-        hasActiveFilter={search !== '' || gudangFilter !== 'all' || statusFilter !== 'all'}
-        onReset={() => { setSearch(''); setGudangFilter('all'); setStatusFilter('all'); setPage(0); }}
-      >
-        <TextField
-          size="small"
-          select
-          label="Gudang"
-          value={gudangFilter}
-          onChange={(e) => { setGudangFilter(e.target.value); setPage(0); }}
-          sx={{ width: 190 }}
-        >
-          <MenuItem value="all">Semua Gudang</MenuItem>
-          <MenuItem value="none">Belum Ditempatkan</MenuItem>
-          {gudangs
-            .filter((w) => (w.status || 'active') === 'active')
-            .map((w) => (
-              <MenuItem key={w.id} value={String(w.id)}>
-                {w.code} — {w.name}
-              </MenuItem>
-            ))}
-        </TextField>
+      {activeTab === 'produk' ? (
+        <>
+          <FilterToolbar
+            searchValue={search}
+            onSearchChange={(v) => { setSearch(v); setPage(0); }}
+            searchPlaceholder="Cari nama, SKU, atau gudang…"
+            shownCount={filtered.length}
+            totalCount={rows.length}
+            unitLabel="baris penempatan"
+            hasActiveFilter={search !== '' || gudangFilter !== 'all' || statusFilter !== 'all'}
+            onReset={() => { setSearch(''); setGudangFilter('all'); setStatusFilter('all'); setPage(0); }}
+          >
+            <TextField
+              size="small"
+              select
+              label="Gudang"
+              value={gudangFilter}
+              onChange={(e) => { setGudangFilter(e.target.value); setPage(0); }}
+              sx={{ width: 190 }}
+            >
+              <MenuItem value="all">Semua Gudang</MenuItem>
+              <MenuItem value="none">Belum Ditempatkan</MenuItem>
+              {gudangs
+                .filter((w) => (w.status || 'active') === 'active')
+                .map((w) => (
+                  <MenuItem key={w.id} value={String(w.id)}>
+                    {w.code} — {w.name}
+                  </MenuItem>
+                ))}
+            </TextField>
 
-        <TextField
-          size="small"
-          select
-          label="Status"
-          value={statusFilter}
-          onChange={(e) => { setStatusFilter(e.target.value); setPage(0); }}
-          sx={{ width: 145 }}
-        >
-          <MenuItem value="all">Semua Status</MenuItem>
-          <MenuItem value="active">Aktif</MenuItem>
-          <MenuItem value="inactive">Nonaktif</MenuItem>
-        </TextField>
-      </FilterToolbar>
+            <TextField
+              size="small"
+              select
+              label="Status"
+              value={statusFilter}
+              onChange={(e) => { setStatusFilter(e.target.value); setPage(0); }}
+              sx={{ width: 145 }}
+            >
+              <MenuItem value="all">Semua Status</MenuItem>
+              <MenuItem value="active">Aktif</MenuItem>
+              <MenuItem value="inactive">Nonaktif</MenuItem>
+            </TextField>
+          </FilterToolbar>
 
-      <TableContainer
-        component={Paper}
-        elevation={0}
-        sx={{
-          border: '1px solid',
-          borderColor: 'divider',
-          borderRadius: 1.25,
-          overflowX: 'auto',
-          bgcolor: 'background.paper',
-        }}
-      >
-        <Table size="small">
-          <TableHead>
-            <TableRow>
-              <TableCell>SKU</TableCell>
-              <TableCell>Nama Produk</TableCell>
-              <TableCell>Kategori</TableCell>
-              <TableCell>Satuan</TableCell>
-              <TableCell align="right">Harga Beli</TableCell>
-              <TableCell align="right">Harga Jual</TableCell>
-              <TableCell>Gudang</TableCell>
-              <TableCell align="right">Stok</TableCell>
-              <TableCell>Status</TableCell>
-              <TableCell align="right">Aksi</TableCell>
-            </TableRow>
-          </TableHead>
-          <TableBody>
-            {paginated.length ? (
-              paginated.map((r) => (
-                <TableRow
-                  key={r.key}
-                  hover
-                  sx={{
-                    opacity: r.status === 'inactive' ? 0.6 : 1,
-                    transition: 'background-color 0.15s ease',
-                  }}
-                >
-                  <TableCell>
-                    <Box title={r.sku} sx={{ ...CELL, fontSize: 13, fontWeight: 650 }}>
-                      {r.sku}
-                    </Box>
-                  </TableCell>
-                  <TableCell>
-                    <Box title={r.name} sx={CELL}>
-                      <Typography variant="body2" fontWeight={650}>
-                        {r.name}
-                      </Typography>
-                    </Box>
-                  </TableCell>
-                  <TableCell>
-                    <Box title={r.category} sx={CELL}>
-                      {r.category || '-'}
-                    </Box>
-                  </TableCell>
-                  <TableCell sx={{ textTransform: 'uppercase', fontSize: 12 }}>{r.unit}</TableCell>
-                  <TableCell align="right" sx={{ color: 'text.secondary', fontVariantNumeric: 'tabular-nums' }}>
-                    {formatRupiah(r.hargaBeli)}
-                  </TableCell>
-                  <TableCell align="right" sx={{ fontWeight: 700, fontVariantNumeric: 'tabular-nums' }}>
-                    {formatRupiah(r.hargaJual)}
-                  </TableCell>
-                  <TableCell>
-                    {r.placed ? (
-                      <Box title={`${r.gudangCode} — ${r.gudangName}`} sx={CELL}>
-                        {r.gudangCode} — {r.gudangName}
-                      </Box>
-                    ) : (
-                      <Typography variant="caption" color="text.secondary">
-                        — Belum ditempatkan
-                      </Typography>
-                    )}
-                  </TableCell>
-                  <TableCell align="right" sx={{ fontVariantNumeric: 'tabular-nums' }}>
-                    {r.placed ? (
-                      <Typography variant="body2" fontWeight={750}>
-                        {r.stok}
-                      </Typography>
-                    ) : (
-                      <Typography variant="caption" color="text.secondary">
-                        —
-                      </Typography>
-                    )}
-                  </TableCell>
-                  <TableCell>
-                    <StatusChip kind="active" status={r.status || 'active'} />
-                  </TableCell>
-                  <TableCell align="right">
-                    <Stack direction="row" spacing={0.5} justifyContent="flex-end">
-                      <Tooltip title="Detail Data">
-                        <IconButton
-                          size="small"
-                          onClick={() => setDetailRow(r)}
-                          sx={{ '&:hover': { color: 'primary.main' } }}
-                        >
-                          <VisibilityRoundedIcon fontSize="small" />
-                        </IconButton>
-                      </Tooltip>
-                      {!readOnly && (
-                        <>
-                          <Tooltip title="Ubah Data">
-                            <IconButton size="small" onClick={() => openEditRow(r)} sx={{ '&:hover': { color: 'primary.main' } }}>
-                              <EditRoundedIcon fontSize="small" />
-                            </IconButton>
-                          </Tooltip>
-                          <Tooltip title={(r.status || 'active') === 'active' ? 'Nonaktifkan Produk' : 'Aktifkan Kembali Produk'}>
-                            <IconButton
-                              size="small"
-                              color={(r.status || 'active') === 'active' ? 'warning' : 'success'}
-                              onClick={() => setConfirmToggle({ productId: r.productId, name: r.name, status: r.status })}
-                            >
-                              {(r.status || 'active') === 'active' ? <LockRoundedIcon fontSize="small" /> : <LockOpenRoundedIcon fontSize="small" />}
-                            </IconButton>
-                          </Tooltip>
-                          <Tooltip title={r.placed ? 'Hapus Penempatan di Gudang Ini' : 'Hapus Produk'}>
-                            <IconButton
-                              size="small"
-                              color="error"
-                              onClick={() => setConfirmDelete(r)}
-                            >
-                              <DeleteRoundedIcon fontSize="small" />
-                            </IconButton>
-                          </Tooltip>
-                        </>
-                      )}
-                    </Stack>
-                  </TableCell>
+          <TableContainer
+            component={Paper}
+            elevation={0}
+            sx={{
+              border: '1px solid',
+              borderColor: 'divider',
+              borderRadius: 1.25,
+              overflowX: 'auto',
+              bgcolor: 'background.paper',
+            }}
+          >
+            <Table size="small">
+              <TableHead>
+                <TableRow>
+                  <TableCell>SKU</TableCell>
+                  <TableCell>Nama Produk</TableCell>
+                  <TableCell>Kategori</TableCell>
+                  <TableCell>Satuan</TableCell>
+                  <TableCell align="right">Harga Beli</TableCell>
+                  <TableCell align="right">Harga Jual</TableCell>
+                  <TableCell>Gudang</TableCell>
+                  <TableCell align="right">Stok</TableCell>
+                  <TableCell>Status</TableCell>
+                  <TableCell align="right">Aksi</TableCell>
                 </TableRow>
-              ))
-            ) : (
-              <TableRow>
-                <TableCell colSpan={10}>
-                  <EmptyState message="Tidak ada produk yang sesuai dengan filter." />
-                </TableCell>
-              </TableRow>
-            )}
-          </TableBody>
-        </Table>
-        <TablePagination
-          component="div"
-          count={filtered.length}
-          page={curPage}
-          onPageChange={(e, v) => setPage(v)}
-          rowsPerPage={rowsPerPage}
-          onRowsPerPageChange={(e) => {
-            setRowsPerPage(parseInt(e.target.value, 10));
-            setPage(0);
-          }}
-          rowsPerPageOptions={[10, 25, 50]}
-          labelRowsPerPage="Baris per halaman"
-          labelDisplayedRows={({ from, to, count }) => `${from}–${to} dari ${count}`}
-          sx={{ borderTop: '1px solid', borderColor: 'divider' }}
-        />
-      </TableContainer>
+              </TableHead>
+              <TableBody>
+                {paginated.length ? (
+                  paginated.map((r) => (
+                    <TableRow
+                      key={r.key}
+                      hover
+                      sx={{
+                        opacity: r.status === 'inactive' ? 0.6 : 1,
+                        transition: 'background-color 0.15s ease',
+                      }}
+                    >
+                      <TableCell>
+                        <Box title={r.sku} sx={{ ...CELL, fontSize: 13, fontWeight: 650 }}>
+                          {r.sku}
+                        </Box>
+                      </TableCell>
+                      <TableCell>
+                        <Box title={r.name} sx={CELL}>
+                          <Typography variant="body2" fontWeight={650}>
+                            {r.name}
+                          </Typography>
+                        </Box>
+                      </TableCell>
+                      <TableCell>
+                        <Box title={r.category} sx={CELL}>
+                          {r.category || '-'}
+                        </Box>
+                      </TableCell>
+                      <TableCell sx={{ textTransform: 'uppercase', fontSize: 12 }}>{r.unit}</TableCell>
+                      <TableCell align="right" sx={{ color: 'text.secondary', fontVariantNumeric: 'tabular-nums' }}>
+                        {formatRupiah(r.hargaBeli)}
+                      </TableCell>
+                      <TableCell align="right" sx={{ fontWeight: 700, fontVariantNumeric: 'tabular-nums' }}>
+                        {formatRupiah(r.hargaJual)}
+                      </TableCell>
+                      <TableCell>
+                        {r.placed ? (
+                          <Box title={`${r.gudangCode} — ${r.gudangName}`} sx={CELL}>
+                            {r.gudangCode} — {r.gudangName}
+                          </Box>
+                        ) : (
+                          <Typography variant="caption" color="text.secondary">
+                            — Belum ditempatkan
+                          </Typography>
+                        )}
+                      </TableCell>
+                      <TableCell align="right" sx={{ fontVariantNumeric: 'tabular-nums' }}>
+                        {r.placed ? (
+                          <Typography variant="body2" fontWeight={750}>
+                            {r.stok}
+                          </Typography>
+                        ) : (
+                          <Typography variant="caption" color="text.secondary">
+                            —
+                          </Typography>
+                        )}
+                      </TableCell>
+                      <TableCell>
+                        <StatusChip kind="active" status={r.status || 'active'} />
+                      </TableCell>
+                      <TableCell align="right">
+                        <Stack direction="row" spacing={0.5} justifyContent="flex-end">
+                          <Tooltip title="Detail Data">
+                            <IconButton
+                              size="small"
+                              onClick={() => setDetailRow(r)}
+                              sx={{ '&:hover': { color: 'primary.main' } }}
+                            >
+                              <VisibilityRoundedIcon fontSize="small" />
+                            </IconButton>
+                          </Tooltip>
+                          {!readOnly && (
+                            <>
+                              <Tooltip title="Ubah Data">
+                                <IconButton size="small" onClick={() => openEditRow(r)} sx={{ '&:hover': { color: 'primary.main' } }}>
+                                  <EditRoundedIcon fontSize="small" />
+                                </IconButton>
+                              </Tooltip>
+                              <Tooltip title={(r.status || 'active') === 'active' ? 'Nonaktifkan Produk' : 'Aktifkan Kembali Produk'}>
+                                <IconButton
+                                  size="small"
+                                  color={(r.status || 'active') === 'active' ? 'warning' : 'success'}
+                                  onClick={() => setConfirmToggle({ productId: r.productId, name: r.name, status: r.status })}
+                                >
+                                  {(r.status || 'active') === 'active' ? <LockRoundedIcon fontSize="small" /> : <LockOpenRoundedIcon fontSize="small" />}
+                                </IconButton>
+                              </Tooltip>
+                              <Tooltip title={r.placed ? 'Hapus Penempatan di Gudang Ini' : 'Hapus Produk'}>
+                                <IconButton
+                                  size="small"
+                                  color="error"
+                                  onClick={() => setConfirmDelete(r)}
+                                >
+                                  <DeleteRoundedIcon fontSize="small" />
+                                </IconButton>
+                              </Tooltip>
+                            </>
+                          )}
+                        </Stack>
+                      </TableCell>
+                    </TableRow>
+                  ))
+                ) : (
+                  <TableRow>
+                    <TableCell colSpan={10}>
+                      <EmptyState message="Tidak ada produk yang sesuai dengan filter." />
+                    </TableCell>
+                  </TableRow>
+                )}
+              </TableBody>
+            </Table>
+            <TablePagination
+              component="div"
+              count={filtered.length}
+              page={curPage}
+              onPageChange={(e, v) => setPage(v)}
+              rowsPerPage={rowsPerPage}
+              onRowsPerPageChange={(e) => {
+                setRowsPerPage(parseInt(e.target.value, 10));
+                setPage(0);
+              }}
+              rowsPerPageOptions={[10, 25, 50]}
+              labelRowsPerPage="Baris per halaman"
+              labelDisplayedRows={({ from, to, count }) => `${from}–${to} dari ${count}`}
+              sx={{ borderTop: '1px solid', borderColor: 'divider' }}
+            />
+          </TableContainer>
+        </>
+      ) : (
+        <>
+          <FilterToolbar
+            searchValue={searchC}
+            onSearchChange={(v) => { setSearchC(v); setPageC(0); }}
+            searchPlaceholder="Cari nama kategori…"
+            shownCount={filteredCategories.length}
+            totalCount={productCategories.length}
+            unitLabel="kategori"
+            hasActiveFilter={searchC !== '' || statusFilterC !== 'all'}
+            onReset={() => { setSearchC(''); setStatusFilterC('all'); setPageC(0); }}
+          >
+            <TextField
+              size="small"
+              select
+              label="Status"
+              value={statusFilterC}
+              onChange={(e) => { setStatusFilterC(e.target.value); setPageC(0); }}
+              sx={{ width: 175 }}
+            >
+              <MenuItem value="all">Semua Status</MenuItem>
+              <MenuItem value="active">Aktif</MenuItem>
+              <MenuItem value="inactive">Nonaktif</MenuItem>
+            </TextField>
+          </FilterToolbar>
+
+          <TableContainer
+            component={Paper}
+            elevation={0}
+            sx={{
+              border: '1px solid',
+              borderColor: 'divider',
+              borderRadius: 1.25,
+              overflowX: 'auto',
+              bgcolor: 'background.paper',
+            }}
+          >
+            <Table size="small">
+              <TableHead>
+                <TableRow>
+                  <TableCell>Nama Kategori</TableCell>
+                  <TableCell>Jumlah Produk</TableCell>
+                  <TableCell>Deskripsi</TableCell>
+                  <TableCell>Status</TableCell>
+                  <TableCell align="right">Aksi</TableCell>
+                </TableRow>
+              </TableHead>
+              <TableBody>
+                {paginatedC.length ? (
+                  paginatedC.map((c) => (
+                    <TableRow
+                      key={c.id}
+                      hover
+                      sx={{
+                        opacity: (c.status || 'active') === 'inactive' ? 0.6 : 1,
+                        transition: 'background-color 0.15s ease',
+                      }}
+                    >
+                      <TableCell>
+                        <Typography variant="body2" fontWeight={600}>{c.name}</Typography>
+                      </TableCell>
+                      <TableCell>
+                        <Typography variant="body2" fontWeight={700} color="text.primary">
+                          {products.filter((p) => p.category === c.name).length}
+                        </Typography>
+                      </TableCell>
+                      <TableCell sx={{ fontSize: 12.5 }}>{c.desc || '-'}</TableCell>
+                      <TableCell>
+                        <StatusChip kind="active" status={c.status || 'active'} size="small" />
+                      </TableCell>
+                      <TableCell align="right">
+                        <Stack direction="row" spacing={0.5} justifyContent="flex-end" alignItems="center">
+                          <Tooltip title="Detail Data">
+                            <IconButton
+                              size="small"
+                              onClick={() => setCatDetail(c)}
+                              sx={{ '&:hover': { color: 'primary.main' } }}
+                            >
+                              <VisibilityRoundedIcon fontSize="small" />
+                            </IconButton>
+                          </Tooltip>
+                          {!readOnly && (
+                            <>
+                              <Tooltip title="Ubah Data">
+                                <IconButton size="small" onClick={() => openCatEdit(c)} sx={{ '&:hover': { color: 'primary.main' } }}>
+                                  <EditRoundedIcon fontSize="small" />
+                                </IconButton>
+                              </Tooltip>
+                              <Tooltip title={c.status === 'active' ? 'Nonaktifkan' : 'Aktifkan Kembali'}>
+                                <IconButton
+                                  size="small"
+                                  color={c.status === 'active' ? 'warning' : 'success'}
+                                  onClick={() => toggleCatStatus(c)}
+                                >
+                                  {c.status === 'active' ? <LockRoundedIcon fontSize="small" /> : <LockOpenRoundedIcon fontSize="small" />}
+                                </IconButton>
+                              </Tooltip>
+                              <Tooltip title="Hapus">
+                                <IconButton size="small" color="error" onClick={() => setConfirmDelCat(c)}>
+                                  <DeleteRoundedIcon fontSize="small" />
+                                </IconButton>
+                              </Tooltip>
+                            </>
+                          )}
+                        </Stack>
+                      </TableCell>
+                    </TableRow>
+                  ))
+                ) : (
+                  <TableRow>
+                    <TableCell colSpan={5}>
+                      <EmptyState message="Belum ada kategori produk." />
+                    </TableCell>
+                  </TableRow>
+                )}
+              </TableBody>
+            </Table>
+            <TablePagination
+              component="div"
+              count={filteredCategories.length}
+              page={curPageC}
+              onPageChange={(e, v) => setPageC(v)}
+              rowsPerPage={rowsPerPageC}
+              onRowsPerPageChange={(e) => {
+                setRowsPerPageC(parseInt(e.target.value, 10));
+                setPageC(0);
+              }}
+              rowsPerPageOptions={[10, 25, 50]}
+              labelRowsPerPage="Baris per halaman"
+              labelDisplayedRows={({ from, to, count }) => `${from}–${to} dari ${count}`}
+              sx={{ borderTop: '1px solid', borderColor: 'divider' }}
+            />
+          </TableContainer>
+
+          {/* Dialog Detail Kategori Produk */}
+          <Dialog
+            open={Boolean(catDetail)}
+            onClose={() => setCatDetail(null)}
+            maxWidth="md"
+            fullWidth
+            PaperProps={{
+              sx: {
+                borderRadius: 1.25,
+                border: '1px solid',
+                borderColor: 'divider',
+                boxShadow: '0 16px 48px rgba(15,23,42,0.12)',
+              },
+            }}
+          >
+            <ModalHeader
+              title={`Detail Kategori Produk — ${catDetail ? catDetail.name : ''}`}
+              subtitle="Informasi klasifikasi kategori produk (sub-master)"
+              onClose={() => setCatDetail(null)}
+            />
+            <DialogContent dividers sx={{ overflowX: 'hidden', p: { xs: 2, sm: 3 } }}>
+              {catDetail && (
+                <Stack spacing={2}>
+                  <Stack direction="row" spacing={1} alignItems="center" sx={{ mb: 1 }}>
+                    <StatusChip kind="active" status={catDetail.status || 'active'} size="small" />
+                    <Typography variant="caption" color="text.secondary">
+                      ID: #{catDetail.id} &bull; Prioritas: {catDetail.priority || '-'}
+                    </Typography>
+                  </Stack>
+                  <Box sx={{ border: '1px solid', borderColor: 'divider', borderRadius: 1, p: 1.5 }}>
+                    <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mb: 0.5, fontWeight: 700, textTransform: 'uppercase', fontSize: '0.675rem' }}>
+                      Deskripsi
+                    </Typography>
+                    <Typography variant="body2">{catDetail.desc || '-'}</Typography>
+                  </Box>
+                  <Box sx={{ border: '1px solid', borderColor: 'divider', borderRadius: 1, p: 1.5 }}>
+                    <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mb: 0.5, fontWeight: 700, textTransform: 'uppercase', fontSize: '0.675rem' }}>
+                      Digunakan oleh Produk
+                    </Typography>
+                    <Typography variant="body2" fontWeight={600}>
+                      {products.filter((p) => p.category === catDetail.name).length} produk
+                    </Typography>
+                  </Box>
+                </Stack>
+              )}
+            </DialogContent>
+            <DialogActions sx={{ p: { xs: 2, sm: 2.5 }, justifyContent: 'flex-end', gap: 1.25 }}>
+              <Button variant="outlined" color="inherit" onClick={() => setCatDetail(null)} sx={{ borderRadius: 1, fontWeight: 600 }}>
+                Tutup
+              </Button>
+              {!readOnly && catDetail && (
+                <Button
+                  variant="contained"
+                  color="primary"
+                  startIcon={<EditRoundedIcon fontSize="small" />}
+                  onClick={() => { setCatDetail(null); openCatEdit(catDetail); }}
+                  sx={{ borderRadius: 1, fontWeight: 650, px: 2.5 }}
+                >
+                  Ubah Data
+                </Button>
+              )}
+            </DialogActions>
+          </Dialog>
+        </>
+      )}
 
       {/* Modal Form Tambah / Ubah Produk */}
       <Dialog
@@ -763,13 +1088,18 @@ export default function Produk() {
                   value={values.category}
                   onChange={(e) => setVal('category', e.target.value)}
                   error={Boolean(errors.category)}
-                  helperText={errors.category}
+                  helperText={errors.category || 'Pilih kategori produk'}
                 >
-                  {(db.categories || []).map((c) => (
-                    <MenuItem key={c} value={c}>
-                      {c}
-                    </MenuItem>
-                  ))}
+                  {(() => {
+                    const active = (db.productCategories || []).filter((c) => (c.status || 'active') === 'active');
+                    return active.length ? (
+                      active.map((c) => (
+                        <MenuItem key={c.id} value={c.name}>{c.name}</MenuItem>
+                      ))
+                    ) : (
+                      <MenuItem value="" disabled>Belum dikategorikan</MenuItem>
+                    );
+                  })()}
                 </TextField>
                 <TextField
                   select
@@ -891,6 +1221,110 @@ export default function Produk() {
           </Button>
         </DialogActions>
       </Dialog>
+
+      {/* Dialog Form — Sub Master Kategori Produk */}
+      <Dialog
+        open={catFormOpen}
+        onClose={() => setCatFormOpen(false)}
+        maxWidth="md"
+        fullWidth
+        PaperProps={{
+          sx: {
+            borderRadius: 1.25,
+            border: '1px solid',
+            borderColor: 'divider',
+            boxShadow: '0 16px 48px rgba(15,23,42,0.12)',
+          },
+        }}
+      >
+        <Box sx={{ px: 3, py: 2.5, borderBottom: '1px solid', borderColor: 'divider' }}>
+          <Typography variant="h6" fontWeight={800}>{catEditing ? 'Ubah Kategori Produk' : 'Tambah Kategori Produk'}</Typography>
+          <Typography variant="caption" color="text.secondary" sx={{ mt: 0.5 }}>
+            Klasifikasi kategori produk untuk katalog (sub-master dari Master Produk).
+          </Typography>
+        </Box>
+        <DialogContent dividers sx={{ overflowX: 'hidden', p: { xs: 2, sm: 3 } }}>
+          <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' }, gap: 2 }}>
+            <TextField
+              label="Nama Kategori *"
+              value={catValues.name}
+              onChange={(e) => {
+                setCatValues((f) => ({ ...f, name: e.target.value }));
+                setCatErrors((p) => ({ ...p, name: undefined }));
+              }}
+              fullWidth
+              inputProps={{ maxLength: 50 }}
+              error={Boolean(catErrors.name)}
+              helperText={catErrors.name || 'Maksimal 50 karakter'}
+              sx={{ gridColumn: { xs: '1 / -1', sm: 'auto' } }}
+            />
+            <TextField
+              select
+              label="Status"
+              value={catValues.status}
+              onChange={(e) => {
+                setCatValues((f) => ({ ...f, status: e.target.value }));
+                setCatErrors((p) => ({ ...p, status: undefined }));
+              }}
+              fullWidth
+              error={Boolean(catErrors.status)}
+              helperText={catErrors.status || ''}
+              sx={{ gridColumn: { xs: '1 / -1', sm: 'auto' } }}
+            >
+              <MenuItem value="active">Aktif</MenuItem>
+              <MenuItem value="inactive">Nonaktif</MenuItem>
+            </TextField>
+            <TextField
+              label="Deskripsi"
+              multiline
+              minRows={2}
+              value={catValues.desc}
+              onChange={(e) => setCatValues((f) => ({ ...f, desc: e.target.value }))}
+              fullWidth
+              inputProps={{ maxLength: 200 }}
+              sx={{ gridColumn: { xs: '1 / -1', sm: '1 / -1' } }}
+            />
+          </Box>
+        </DialogContent>
+        <DialogActions sx={{ p: { xs: 2, sm: 2.5 }, justifyContent: 'flex-end', gap: 1.25 }}>
+          <Button onClick={() => setCatFormOpen(false)} variant="outlined" color="inherit" sx={{ borderRadius: 1, fontWeight: 600 }}>
+            Batal
+          </Button>
+          {!catEditing && (
+            <Button
+              onClick={handleCatSubmit}
+              disabled={false}
+              variant="outlined"
+              color="primary"
+              sx={{ borderRadius: 1, fontWeight: 600 }}
+            >
+              Simpan &amp; Tambah Lagi
+            </Button>
+          )}
+          <Button
+            variant="contained"
+            onClick={handleCatSubmit}
+            sx={{ borderRadius: 1, fontWeight: 650, px: 2.5 }}
+          >
+            {catEditing ? 'Simpan Perubahan' : 'Simpan Kategori'}
+          </Button>
+        </DialogActions>
+      </Dialog>
+
+      {/* Dialog Konfirmasi Hapus — Kategori Produk */}
+      <ConfirmDialog
+        open={Boolean(confirmDelCat)}
+        onClose={() => setConfirmDelCat(null)}
+        onConfirm={executeDeleteCat}
+        title="Hapus Kategori Produk"
+        message={
+          confirmDelCat
+            ? `Hapus kategori "${confirmDelCat.name}"? ${confirmDelCat.used > 0 ? `Kategori masih dipakai ${confirmDelCat.used} produk — status akan diubah ke Nonaktif.` : 'Data kategori akan dihapus permanen.'}`
+            : ''
+        }
+        confirmLabel="Hapus"
+        confirmColor="error"
+      />
 
       {/* Modal Detail Produk */}
       <Dialog

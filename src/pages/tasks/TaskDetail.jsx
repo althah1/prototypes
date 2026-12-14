@@ -194,7 +194,7 @@ export default function TaskDetail() {
   );
 
   /* ===== Aksi ===== */
-  const openActivity = (path) => navigate(path, { state: { outletId: task.outletId } });
+  const openActivity = (path) => navigate(path, { state: { outletId: task.outletId, templateId: task.templateId, taskId: task.id } });
 
   const buildWatermarkedPhoto = (file, onSuccess) => {
     readFileAsDataURL(file, async (url, err) => {

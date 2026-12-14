@@ -18,6 +18,7 @@ import {
 import LockRoundedIcon from '@mui/icons-material/LockRounded';
 import StatusChip from '../ui/StatusChip';
 import { useDb } from '../../store/DbContext';
+import { formatChecklistAnswer } from '../../utils/auditUtils';
 
 const KV = ({ label, value }) => (
   <Box sx={{ py: 0.75, borderBottom: '1px solid', borderColor: 'divider' }}>
@@ -68,7 +69,7 @@ export default function AuditDetailDialog({ open, onClose, audit }) {
           <KV label="Outlet Tujuan" value={outlet} />
           <KV label="Sales Lapangan (Auditor)" value={sales} />
           <KV label="Verifikasi GPS Geofence" value={audit.gpsVerified ? 'Tervalidasi Presisi (< 50m)' : 'Tercatat di Luar Radius'} />
-          <KV label="Template Instrumen" value={audit.templateTitle || 'Audit Display & Stock-take'} />
+          <KV label="Template Instrumen" value={audit.templateName || audit.templateCode || 'Audit Display & Stock-take'} />
         </Box>
 
         {/* Tabel Rincian Produk */}
@@ -95,7 +96,13 @@ export default function AuditDetailDialog({ open, onClose, audit }) {
                   </TableCell>
                   <TableCell align="right" sx={{ fontVariantNumeric: 'tabular-nums' }}><b>{stk.qty || stk.stock || 0} unit</b></TableCell>
                   <TableCell align="center">{stk.condition || 'Standar Sesuai'}</TableCell>
-                  <TableCell align="right" sx={{ fontWeight: 700 }}><Typography variant="caption" color="success.main">Terverifikasi</Typography></TableCell>
+                  <TableCell align="right" sx={{ fontWeight: 700 }}>
+                    {(() => {
+                      const status = stk.stockStatus || 'ok';
+                      const label = status === 'empty' ? 'empty' : status === 'low' ? 'low' : 'ok';
+                      return <StatusChip kind="stock" status={label} size="small" sx={{ fontSize: '0.65rem' }} />;
+                    })()}
+                  </TableCell>
                 </TableRow>
               ))
             ) : (
@@ -108,11 +115,47 @@ export default function AuditDetailDialog({ open, onClose, audit }) {
           </TableBody>
         </Table>
 
+        {/* Rincian Jawaban Kuesioner Sales */}
+        <Typography variant="subtitle2" sx={{ fontWeight: 800, mb: 1, mt: 2.5 }}>
+          Kuesioner Dinamis — Jawaban Sales per Pertanyaan
+        </Typography>
+        {Array.isArray(audit.checklist) && audit.checklist.length > 0 ? (
+          <Table size="small" sx={{ border: '1px solid', borderColor: 'divider', borderRadius: 1, mb: 2.5 }}>
+            <TableHead sx={{ bgcolor: 'action.hover' }}>
+              <TableRow>
+                <TableCell sx={{ fontWeight: 700, width: 40 }}>No</TableCell>
+                <TableCell sx={{ fontWeight: 700 }}>Pertanyaan / Aspek</TableCell>
+                <TableCell sx={{ fontWeight: 700 }}>Jawaban Sales</TableCell>
+              </TableRow>
+            </TableHead>
+            <TableBody>
+              {audit.checklist.map((c, idx) => (
+                <TableRow key={c.questionId || idx}>
+                  <TableCell sx={{ fontSize: 12.5, textAlign: 'center' }}>{idx + 1}</TableCell>
+                  <TableCell>
+                    <Typography variant="body2" sx={{ fontWeight: 600, color: 'text.primary' }}>
+                      {c.item || '- Pertanyaan tidak tersedia -'}
+                    </Typography>
+                  </TableCell>
+                  <TableCell>
+                    <Typography variant="body2" sx={{ fontWeight: 600 }}>{formatChecklistAnswer(c)}</Typography>
+                    {c.type === 'text' && c.value && <Typography variant="caption" color="text.secondary" sx={{ mt: 0.25, display: 'block' }}>{`"${c.value}"`}</Typography>}
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        ) : (
+          <Typography variant="caption" color="text.secondary" sx={{ mt: 1 }}>
+            Tidak ada data jawaban kuesioner tersimpan pada laporan ini.
+          </Typography>
+        )}
+
         {/* Ringkasan Total */}
         <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: 'repeat(3, 1fr)' }, gap: 1.5, p: 2, borderRadius: 1, bgcolor: 'action.hover', border: '1px solid', borderColor: 'divider' }}>
           <Box>
             <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 700, display: 'block' }}>SKOR DISPLAY</Typography>
-            <Typography variant="body1" sx={{ fontWeight: 700 }}>73%</Typography>
+            <Typography variant="body1" sx={{ fontWeight: 700 }}>{audit.score || 0}%</Typography>
           </Box>
           <Box>
             <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 700, display: 'block' }}>SKOR STOK</Typography>
@@ -120,7 +163,7 @@ export default function AuditDetailDialog({ open, onClose, audit }) {
           </Box>
           <Box>
             <Typography variant="caption" sx={{ color: 'primary.main', fontWeight: 800, display: 'block' }}>TOTAL PARAMETER</Typography>
-            <Typography variant="subtitle1" sx={{ fontWeight: 850, color: 'primary.main' }}>{Array.isArray(audit.stocks) ? audit.stocks.length : 1} Terperiksa</Typography>
+            <Typography variant="subtitle1" sx={{ fontWeight: 850, color: 'primary.main' }}>{Array.isArray(audit.checklist) ? audit.checklist.length : 0} Terperiksa</Typography>
           </Box>
         </Box>
       </DialogContent>

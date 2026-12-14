@@ -234,7 +234,6 @@ function AuditTemplateManager({ open, onClose }) {
               <Box key={q.id || idx} sx={{ p: 1.5, border: '1px solid', borderColor: 'divider', borderRadius: 1, bgcolor: 'background.paper' }}>
                 <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ mb: 1 }}>
                   <Typography variant="body2" fontWeight={700}>Poin #{idx + 1}</Typography>
-                  <Chip size="small" label={typeLabel(q.type)} sx={{ fontSize: '0.65rem', borderRadius: 1 }} />
                 </Stack>
                 <Typography fontWeight={600}>{q.label}</Typography>
                 {Number(q.weight) > 1 && <Typography variant="caption" color="text.secondary" sx={{ mt: 0.25 }}>Bobot: {q.weight}x</Typography>}
@@ -251,10 +250,9 @@ function AuditTemplateManager({ open, onClose }) {
           )}
           {isAdmin && (
             <Button
-              variant="contained"
-              color={currentTpl?.status === 'active' ? 'default' : 'primary'}
+              variant="outlined"
               onClick={() => handleSetActive(currentTpl?.id)}
-              sx={{ borderRadius: 1, fontWeight: 700 }}
+              sx={{ borderRadius: 1, fontWeight: 700, color: '#ea580c', borderColor: '#ea580c', '&:hover': { borderColor: '#c2410c', bgcolor: '#fef3c7' } }}
             >
               {currentTpl?.status === 'active' ? 'Nonaktifkan' : 'Set Aktif'}
             </Button>
@@ -664,6 +662,7 @@ export default function AuditDesktop() {
                 <TableCell sx={{ fontWeight: 700 }}>Tanggal &amp; Waktu</TableCell>
                 <TableCell sx={{ fontWeight: 700 }}>Sales</TableCell>
                 <TableCell sx={{ fontWeight: 700 }}>Outlet</TableCell>
+                <TableCell sx={{ fontWeight: 700 }}>Template</TableCell>
                 <TableCell sx={{ fontWeight: 700, textAlign: 'center' }}>Skor</TableCell>
                 <TableCell sx={{ fontWeight: 700, align: 'center' }}>Foto</TableCell>
                 <TableCell sx={{ fontWeight: 700, align: 'center' }}>Selisih Stok</TableCell>
@@ -701,6 +700,7 @@ export default function AuditDesktop() {
                       </TableCell>
                       <TableCell>{salesName(a.salesId)}</TableCell>
                       <TableCell>{outletName(a.outletId)}</TableCell>
+                      <TableCell sx={{ fontSize: 12.5 }}>{a.templateName || a.templateCode || '-'}</TableCell>
                       <TableCell sx={{ textAlign: 'center' }}>{a.score || 0}/100</TableCell>
                       <TableCell align="center">{a.photos ? a.photos.length : 0}</TableCell>
                       <TableCell sx={{ textAlign: 'center' }}>{dev}</TableCell>

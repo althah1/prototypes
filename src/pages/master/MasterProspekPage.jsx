@@ -17,6 +17,7 @@ import { useDb } from '../../store/DbContext';
 import { useToast } from '../../components/ui/ToastProvider';
 
 const STATUS_LIST = ['Prospek', 'Follow Up', 'Negosiasi', 'Disetujui', 'Closing', 'Ditolak'];
+const PHONE = /^[0-9]{10,15}$/;
 
 export default function MasterProspekPage() {
   const { user } = useAuth();
@@ -50,6 +51,7 @@ export default function MasterProspekPage() {
   const [prospectFormOpen, setProspectFormOpen] = useState(false);
   const [prospectEditing, setProspectEditing] = useState(null);
   const [prospectValues, setProspectValues] = useState({ name: '', owner: '', phone: '', address: '', areaId: '', salesId: '', categoryId: '', status: 'Prospek', note: '' });
+  const [prospectErrors, setProspectErrors] = useState({});
   const [prospectDetail, setProspectDetail] = useState(null);
   const [confirmDelProspect, setConfirmDelProspect] = useState(null);
 
@@ -67,6 +69,7 @@ export default function MasterProspekPage() {
 
   const resetProspectForm = () => {
     setProspectValues({ name: '', owner: '', phone: '', address: '', areaId: '', salesId: '', categoryId: '', status: 'Prospek', note: '' });
+    setProspectErrors({});
     setProspectEditing(null);
   };
 
@@ -81,9 +84,37 @@ export default function MasterProspekPage() {
     setProspectFormOpen(true);
   };
 
+  const validateProspectForm = () => {
+    const v = prospectValues;
+    const errs = {};
+
+    if (!v.name || !v.name.trim()) errs.name = 'Nama prospek wajib diisi.';
+    else if (v.name.trim().length > 100) errs.name = 'Nama prospek maksimal 100 karakter.';
+
+    if (!v.owner || !v.owner.trim()) errs.owner = 'Nama pemilik wajib diisi.';
+    else if (v.owner.trim().length > 100) errs.owner = 'Nama pemilik maksimal 100 karakter.';
+
+    if (!v.phone || !v.phone.trim()) errs.phone = 'Nomor telepon wajib diisi.';
+    else if (!PHONE.test(v.phone.trim())) errs.phone = 'Nomor telepon harus 10–15 digit angka.';
+    else if (v.phone.trim().length > 15) errs.phone = 'Nomor telepon maksimal 15 karakter.';
+
+    if (!v.address || !v.address.trim()) errs.address = 'Alamat wajib diisi.';
+    else if (v.address.trim().length > 200) errs.address = 'Alamat maksimal 200 karakter.';
+
+    if (!v.areaId) errs.areaId = 'Area kerja wajib dipilih.';
+
+    if (v.status && !STATUS_LIST.includes(v.status)) errs.status = 'Status prospek tidak valid.';
+
+    return errs;
+  };
+
   const handleProspectSubmit = () => {
-    if (!prospectValues.name.trim()) { toast('Nama prospek wajib diisi.', 'warning'); return; }
-    if (!prospectValues.areaId) { toast('Area kerja wajib dipilih.', 'warning'); return; }
+    const errs = validateProspectForm();
+    setProspectErrors(errs);
+    if (Object.keys(errs).length) {
+      toast('Periksa isian formulir — perbaiki kesalahan yang tertera.', 'warning');
+      return;
+    }
 
     const payload = {
       name: prospectValues.name.trim(),
@@ -132,6 +163,7 @@ export default function MasterProspekPage() {
   const [catFormOpen, setCatFormOpen] = useState(false);
   const [catEditing, setCatEditing] = useState(null);
   const [catValues, setCatValues] = useState({ name: '', priority: 'Sedang', desc: '', status: 'active' });
+  const [catErrors, setCatErrors] = useState({});
   const [catDetail, setCatDetail] = useState(null);
   const [confirmDelCat, setConfirmDelCat] = useState(null);
 
@@ -148,6 +180,7 @@ export default function MasterProspekPage() {
 
   const resetCatForm = () => {
     setCatValues({ name: '', priority: 'Sedang', desc: '', status: 'active' });
+    setCatErrors({});
     setCatEditing(null);
   };
 
@@ -162,8 +195,29 @@ export default function MasterProspekPage() {
     setCatFormOpen(true);
   };
 
+  const validateCatForm = () => {
+    const v = catValues;
+    const errs = {};
+
+    if (!v.name || !v.name.trim()) errs.name = 'Nama kategori wajib diisi.';
+    else if (v.name.trim().length > 50) errs.name = 'Nama kategori maksimal 50 karakter.';
+
+    if (!v.priority) errs.priority = 'Prioritas wajib dipilih.';
+    else if (!['Tinggi', 'Sedang', 'Rendah'].includes(v.priority)) errs.priority = 'Prioritas tidak valid.';
+
+    if (!v.status) errs.status = 'Status wajib dipilih.';
+    else if (!['active', 'inactive'].includes(v.status)) errs.status = 'Status tidak valid.';
+
+    return errs;
+  };
+
   const handleCatSubmit = () => {
-    if (!catValues.name.trim()) { toast('Nama kategori wajib diisi.', 'warning'); return; }
+    const errs = validateCatForm();
+    setCatErrors(errs);
+    if (Object.keys(errs).length) {
+      toast('Periksa isian formulir — perbaiki kesalahan yang tertera.', 'warning');
+      return;
+    }
 
     const payload = { name: catValues.name.trim(), priority: catValues.priority, desc: catValues.desc.trim(), status: catValues.status };
 
@@ -490,14 +544,24 @@ export default function MasterProspekPage() {
                     <TextField
                       label="Nama Prospek / Toko *"
                       value={prospectValues.name}
-                      onChange={(e) => setProspectValues((f) => ({ ...f, name: e.target.value }))}
+                      onChange={(e) => {
+                        setProspectValues((f) => ({ ...f, name: e.target.value }));
+                        setProspectErrors((p) => ({ ...p, name: undefined }));
+                      }}
+                      error={Boolean(prospectErrors.name)}
+                      helperText={prospectErrors.name || 'Maksimal 100 karakter'}
                       inputProps={{ maxLength: 100 }}
                       fullWidth
                     />
                     <TextField
                       label="Nama Pemilik"
                       value={prospectValues.owner}
-                      onChange={(e) => setProspectValues((f) => ({ ...f, owner: e.target.value }))}
+                      onChange={(e) => {
+                        setProspectValues((f) => ({ ...f, owner: e.target.value }));
+                        setProspectErrors((p) => ({ ...p, owner: undefined }));
+                      }}
+                      error={Boolean(prospectErrors.owner)}
+                      helperText={prospectErrors.owner || 'Maksimal 100 karakter'}
                       inputProps={{ maxLength: 100 }}
                       fullWidth
                     />
@@ -509,14 +573,24 @@ export default function MasterProspekPage() {
                     <TextField
                       label="No. Telepon"
                       value={prospectValues.phone}
-                      onChange={(e) => setProspectValues((f) => ({ ...f, phone: e.target.value }))}
+                      onChange={(e) => {
+                        setProspectValues((f) => ({ ...f, phone: e.target.value }));
+                        setProspectErrors((p) => ({ ...p, phone: undefined }));
+                      }}
+                      error={Boolean(prospectErrors.phone)}
+                      helperText={prospectErrors.phone || '10–15 digit angka, maksimal 15 karakter'}
                       inputProps={{ maxLength: 15 }}
                       fullWidth
                     />
                     <TextField
                       label="Alamat"
                       value={prospectValues.address}
-                      onChange={(e) => setProspectValues((f) => ({ ...f, address: e.target.value }))}
+                      onChange={(e) => {
+                        setProspectValues((f) => ({ ...f, address: e.target.value }));
+                        setProspectErrors((p) => ({ ...p, address: undefined }));
+                      }}
+                      error={Boolean(prospectErrors.address)}
+                      helperText={prospectErrors.address || 'Maksimal 200 karakter'}
                       inputProps={{ maxLength: 200 }}
                       fullWidth
                     />
@@ -529,7 +603,12 @@ export default function MasterProspekPage() {
                       select
                       label="Area Kerja *"
                       value={prospectValues.areaId}
-                      onChange={(e) => setProspectValues((f) => ({ ...f, areaId: e.target.value }))}
+                      onChange={(e) => {
+                        setProspectValues((f) => ({ ...f, areaId: e.target.value }));
+                        setProspectErrors((p) => ({ ...p, areaId: undefined }));
+                      }}
+                      error={Boolean(prospectErrors.areaId)}
+                      helperText={prospectErrors.areaId || ''}
                       fullWidth
                     >
                       {areas.filter((a) => a.status === 'active').map((a) => (
@@ -538,15 +617,21 @@ export default function MasterProspekPage() {
                     </TextField>
                     <TextField
                       select
-                      label="PIC Sales"
-                      value={prospectValues.salesId}
-                      onChange={(e) => setProspectValues((f) => ({ ...f, salesId: e.target.value }))}
+                      label="Kategori Prospek"
+                      value={prospectValues.categoryId}
+                      onChange={(e) => setProspectValues((f) => ({ ...f, categoryId: e.target.value }))}
                       fullWidth
                     >
-                      <MenuItem value="">— Belum ditentukan —</MenuItem>
-                      {sales.filter((s) => s.status === 'active').map((s) => (
-                        <MenuItem key={s.id} value={String(s.id)}>{s.name}</MenuItem>
-                      ))}
+                      {(() => {
+                        const active = categories.filter((c) => (c.status || 'active') === 'active');
+                        return active.length ? (
+                          active.map((c) => (
+                            <MenuItem key={c.id} value={String(c.id)}>{c.name}</MenuItem>
+                          ))
+                        ) : (
+                          <MenuItem value="" disabled>Belum diklasifikasi</MenuItem>
+                        );
+                      })()}
                     </TextField>
                   </Box>
                   <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' }, gap: 2, mt: 1 }}>
@@ -566,7 +651,12 @@ export default function MasterProspekPage() {
                       select
                       label="Status"
                       value={prospectValues.status}
-                      onChange={(e) => setProspectValues((f) => ({ ...f, status: e.target.value }))}
+                      onChange={(e) => {
+                        setProspectValues((f) => ({ ...f, status: e.target.value }));
+                        setProspectErrors((p) => ({ ...p, status: undefined }));
+                      }}
+                      error={Boolean(prospectErrors.status)}
+                      helperText={prospectErrors.status || ''}
                       fullWidth
                     >
                       {STATUS_LIST.map((s) => (
@@ -595,7 +685,7 @@ export default function MasterProspekPage() {
               </Button>
               {!prospectEditing && (
                 <Button
-                  onClick={() => { handleProspectSubmit(); resetProspectForm(); }}
+                  onClick={handleProspectSubmit}
                   disabled={false}
                   variant="outlined"
                   color="primary"
@@ -879,17 +969,27 @@ export default function MasterProspekPage() {
                 <TextField
                   label="Nama Kategori *"
                   value={catValues.name}
-                  onChange={(e) => setCatValues((f) => ({ ...f, name: e.target.value }))}
+                  onChange={(e) => {
+                    setCatValues((f) => ({ ...f, name: e.target.value }));
+                    setCatErrors((p) => ({ ...p, name: undefined }));
+                  }}
                   fullWidth
                   inputProps={{ maxLength: 50 }}
+                  error={Boolean(catErrors.name)}
+                  helperText={catErrors.name || 'Maksimal 50 karakter'}
                   sx={{ gridColumn: { xs: '1 / -1', sm: 'auto' } }}
                 />
                 <TextField
                   select
                   label="Prioritas"
                   value={catValues.priority}
-                  onChange={(e) => setCatValues((f) => ({ ...f, priority: e.target.value }))}
+                  onChange={(e) => {
+                    setCatValues((f) => ({ ...f, priority: e.target.value }));
+                    setCatErrors((p) => ({ ...p, priority: undefined }));
+                  }}
                   fullWidth
+                  error={Boolean(catErrors.priority)}
+                  helperText={catErrors.priority || 'Pilih prioritas: Tinggi, Sedang, atau Rendah'}
                 >
                   <MenuItem value="Tinggi">Tinggi</MenuItem>
                   <MenuItem value="Sedang">Sedang</MenuItem>
@@ -909,8 +1009,13 @@ export default function MasterProspekPage() {
                   select
                   label="Status"
                   value={catValues.status}
-                  onChange={(e) => setCatValues((f) => ({ ...f, status: e.target.value }))}
+                  onChange={(e) => {
+                    setCatValues((f) => ({ ...f, status: e.target.value }));
+                    setCatErrors((p) => ({ ...p, status: undefined }));
+                  }}
                   fullWidth
+                  error={Boolean(catErrors.status)}
+                  helperText={catErrors.status || ''}
                   sx={{ gridColumn: { xs: '1 / -1', sm: 'auto' } }}
                 >
                   <MenuItem value="active">Aktif</MenuItem>
@@ -924,7 +1029,7 @@ export default function MasterProspekPage() {
               </Button>
               {!catEditing && (
                 <Button
-                  onClick={() => { handleCatSubmit(); resetCatForm(); }}
+                  onClick={handleCatSubmit}
                   disabled={false}
                   variant="outlined"
                   color="primary"

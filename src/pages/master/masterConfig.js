@@ -22,9 +22,9 @@ const BANKS = ['Bank BRI', 'Bank BCA', 'Bank Mandiri', 'Bank BNI', 'Bank Syariah
   'Bank CIMB Niaga', 'Bank Danamon', 'Bank Permata', 'Bank OCBC NRI', 'Bank Panin',
   'Bank Maybank', 'Bank BTN', 'Bank BTPN'];
 
-const areaName = (r, db) => (db.areas.find((a) => a.id === r.areaId) || {}).name || '-';
-const spvName = (r, db) => (db.supervisors.find((s) => s.id === r.supervisorId) || {}).name || '-';
-const spvPic = (r, db) => (db.supervisors.find((s) => s.id === r.picId) || {}).name || '-';
+const areaName = (r, db) => (db.areas.find((a) => String(a.id) === String(r.areaId)) || {}).name || '-';
+const spvName = (r, db) => (db.supervisors.find((s) => String(s.id) === String(r.supervisorId)) || {}).name || '-';
+const spvPic = (r, db) => (db.supervisors.find((s) => String(s.id) === String(r.picId)) || {}).name || '-';
 const bankKategori = (r) => (r.kategori === 'supplier' ? 'Rekening Supplier' : 'Rekening Perusahaan');
 /* Tabel daftar supplier: hanya SKU (ringkas). Detail menampilkan SKU — Nama. */
 const supProducts = (r, db) => {
@@ -425,5 +425,34 @@ export const MASTER_CONFIG = {
     search: ['name', 'type'],
   },
 
+  /* 9 — KATEGORI PRODUK (sub-master dari Master Produk) */
+  'kategori-produk': {
+    title: 'Master — Kategori Produk',
+    sub: 'Klasifikasi kategori produk (mis. Makanan, Minuman, Elektronik, Perawatan) — sub-master dari Master Produk.',
+    table: 'productCategories',
+    addLabel: 'Kategori Produk',
+    subMaster: true,
+    parentSlug: 'produk',
+    uniques: ['name'],
+    refs: [
+      { table: 'products', field: 'category', label: 'produk' },
+    ],
+    columns: [
+      { k: 'name', l: 'Nama Kategori' },
+      { k: 'desc', l: 'Deskripsi' },
+      { k: 'status', l: 'Status', fmt: 'status' },
+    ],
+    fields: [
+      { k: 'name', l: 'Nama Kategori', type: 'text', required: true, max: 50, hint: 'Mis. Makanan Ringan, Minuman, Elektronik, Perawatan.' },
+      { k: 'desc', l: 'Deskripsi', type: 'textarea', max: 200 },
+    ],
+    search: ['name'],
+  },
+
   /* 10 — PRODUK: halaman KUSTOM (Produk.jsx) — baris = 1 produk × 1 gudang. */
+  produk: {
+    title: 'Master Data — Produk & Kategori Produk',
+    sub: 'Kelola katalog produk, penempatan stok per gudang, dan kategori produk sebagai sub-master.',
+    customPage: 'ProdukPage',
+  },
 };
